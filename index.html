@@ -1,0 +1,1350 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#35375f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>HTML Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   COULEURS & POLICES — change les valeurs ici, tout l'app suit
+   ============================================================ */
+:root{
+  --bg:#262649;          /* fond principal */
+  --bg-out:#1a1a34;      /* fond autour (sur ordinateur) */
+  --top:#35375f;         /* barre du haut */
+  --card:#4b4d82;        /* cartes et boutons */
+  --card-edge:#3a3c6c;   /* bord 3D des cartes */
+  --lav:#b399ea;         /* violet lavande (accent) */
+  --lav-edge:#7a52d6;    /* violet foncé (accent) */
+  --line-off:#35375f;    /* chemin non fait */
+  --line-on:#6a43c8;     /* chemin fait */
+  --text:#fff;
+  --muted:#a9abd0;
+  --good:#4ade80; --bad:#fb7185;
+  --flame:#4cc3ff;       /* flamme de la série */
+  --font:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --safe-b:env(safe-area-inset-bottom);
+  --safe-t:env(safe-area-inset-top);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg-out);color:var(--text);font-family:var(--font)}
+button{font-family:inherit;cursor:pointer}
+code{font-family:var(--mono);background:#ffffff1c;padding:1px 6px;border-radius:6px;font-size:.92em}
+
+#app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;box-shadow:0 0 60px #0006}
+.top{position:sticky;top:0;z-index:10;display:flex;gap:12px;padding:calc(14px + var(--safe-t)) 16px 14px;background:var(--top);border-bottom:2px solid #43457a}
+.pill{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:58px;border-radius:20px;background:#3f4171;font:700 24px var(--mono);box-shadow:inset 0 -3px 0 #00000022}
+.pill svg{flex:none}
+.pill.hot{--flame:#ff9f43}
+#view{padding:22px 16px 230px}
+
+/* ---------- Carte du module ---------- */
+.module{background:var(--card);border-radius:28px;padding:24px 26px 26px;box-shadow:0 0 0 9px #ffffff0a,0 9px 0 var(--card-edge)}
+.m-sub{color:#c9cbe8;font-size:18px;margin-bottom:8px}
+.module h1{margin:0 0 22px;font-size:28px;line-height:1.25;font-weight:700}
+.pbar{height:22px;border-radius:12px;background:#2d2f5a;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:12px;background:var(--lav);transition:width .6s}
+
+/* ---------- Parcours ---------- */
+.path{position:relative;margin-top:26px;background-image:radial-gradient(circle at 30px 30px,#1c1c3a 5px,transparent 6px);background-size:60px 60px}
+.path>svg{position:absolute;left:0;top:0;pointer-events:none}
+.seg{fill:none;stroke:var(--line-off);stroke-width:24}
+.seg.on{stroke:var(--line-on)}
+.nwrap{position:absolute;width:92px;height:92px}
+.node{width:92px;height:92px;border:0;border-radius:30px;display:grid;place-items:center;color:#fff;transition:transform .1s}
+.node:active{transform:translateY(5px)}
+.node.done{background:var(--lav);color:var(--lav-edge);box-shadow:inset 0 0 0 7px var(--lav-edge),0 8px 0 #5a38b0}
+.node.locked{background:var(--card);color:#fff;box-shadow:0 8px 0 var(--card-edge)}
+.node.current{background:var(--lav);color:#2a1566;box-shadow:inset 0 0 0 7px var(--lav-edge),0 8px 0 #5a38b0;animation:pulse 1.8s infinite}
+.node.chest{font-size:40px}
+@keyframes pulse{0%{box-shadow:inset 0 0 0 7px var(--lav-edge),0 8px 0 #5a38b0,0 0 0 0 #b399ea99}100%{box-shadow:inset 0 0 0 7px var(--lav-edge),0 8px 0 #5a38b0,0 0 0 24px #b399ea00}}
+.node.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.bubble{position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%);background:#fff;color:#4a2fa8;font:700 14px var(--font);padding:9px 15px;border-radius:14px;white-space:nowrap;animation:bob 1.3s ease-in-out infinite;pointer-events:none}
+.bubble::after{content:"";position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#fff}
+@keyframes bob{50%{transform:translate(-50%,-6px)}}
+
+#recap{position:fixed;z-index:6;left:50%;transform:translateX(-50%);width:min(100%,480px);bottom:calc(104px + var(--safe-b));padding:0 16px;display:flex;justify-content:flex-end;pointer-events:none}
+.recap{display:flex;align-items:center;gap:14px;padding:11px 24px 11px 14px;border-radius:26px;background:var(--card);box-shadow:0 0 0 7px #3a3c6c88,0 7px 0 var(--card-edge);font:700 26px var(--mono)}
+.orbs{display:flex}
+.orb{width:46px;height:46px;border-radius:50%;margin-left:-14px;border:3px solid var(--card)}
+.orbs .orb:first-child{margin-left:0}
+.o1{background:radial-gradient(circle at 30% 30%,#d8f0ff,#3b9cff)}
+.o2{background:radial-gradient(circle at 30% 30%,#8be9a8,#1f8f4f)}
+.o3{background:radial-gradient(circle at 30% 30%,#ffb3b3,#e0455a)}
+
+/* ---------- Navigation ---------- */
+#nav{position:fixed;z-index:20;left:50%;transform:translateX(-50%);width:calc(min(100%,480px) - 16px);bottom:calc(12px + var(--safe-b));display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:6px;border-radius:40px;background:rgba(75,77,130,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1.5px solid #ffffff2e;box-shadow:0 10px 30px #0006}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0 7px;min-width:0;border:0;border-radius:26px;background:none;color:#fff;font:600 clamp(9.5px,2.7vw,11px)/1 var(--font);letter-spacing:-.1px}
+.tab.on{background:rgba(24,22,60,.8);color:var(--lav)}
+.tab svg{width:24px;height:24px}
+
+/* ---------- Vues secondaires ---------- */
+.h2{font-size:28px;margin:4px 0 6px;font-weight:700}
+.sub{color:var(--muted);margin:0 0 22px;line-height:1.45}
+.pcard{background:var(--card);border-radius:26px;padding:20px;margin-bottom:22px;box-shadow:0 7px 0 var(--card-edge)}
+.pcard h3{margin:0 0 6px;font-size:22px}
+.pcard p{margin:0 0 16px;color:#d4d6f0;line-height:1.4}
+.rank{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:#2f3160;margin-bottom:10px}
+.rank.me{background:var(--lav-edge);box-shadow:0 5px 0 #5a38b0}
+.rank .n{width:34px;font:700 20px var(--mono);text-align:center}
+.rank .nm{flex:1;font-weight:600;font-size:18px}
+.rank .sc{font:700 18px var(--mono);display:flex;align-items:center;gap:6px}
+.note{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
+.avatar{width:96px;height:96px;border-radius:50%;background:var(--lav);color:#2a1566;font:700 44px var(--font);display:grid;place-items:center;margin:6px auto 14px;box-shadow:inset 0 0 0 6px var(--lav-edge),0 7px 0 #5a38b0}
+.nameinp{display:block;margin:0 auto 22px;width:70%;text-align:center;background:#2f3160;border:2px solid #3a3c6c;border-radius:16px;padding:12px;color:#fff;font:700 20px var(--font)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 5px 0 var(--card-edge)}
+.stat span{display:block;color:#c9cbe8;font-size:14px;margin-bottom:4px}
+.stat b{font:700 28px var(--mono)}
+.row{display:flex;align-items:center;justify-content:space-between;background:#2f3160;border-radius:18px;padding:16px;margin-bottom:12px;font-weight:600}
+.sw{width:54px;height:30px;border-radius:20px;background:#4a4c7a;border:0;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--lav-edge)}.sw.on::after{left:27px}
+
+/* ---------- Boutons ---------- */
+.btn{width:100%;border:0;border-radius:18px;padding:17px;font:700 17px/1 var(--font);color:#fff;background:var(--card);box-shadow:0 5px 0 var(--card-edge);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--card-edge)}
+.btn.primary{background:var(--lav);color:#1a1240;box-shadow:0 5px 0 var(--lav-edge)}
+.btn.primary:active{box-shadow:0 1px 0 var(--lav-edge)}
+.btn.good{background:var(--good);color:#062914;box-shadow:0 5px 0 #1f9d55}
+.btn.bad{background:var(--bad);color:#2a0610;box-shadow:0 5px 0 #be3a52}
+.btn.danger{background:#5a2a45;box-shadow:0 5px 0 #3c1a2d}
+.btn:disabled{background:#3a3c6c;color:#7c7fb0;box-shadow:0 5px 0 #2e3058;pointer-events:none}
+
+/* ---------- Fiche d'une leçon ---------- */
+#sheet,#modal{position:fixed;inset:0;z-index:40;display:none}
+#sheet.open,#modal.open{display:block}
+.shbg{position:absolute;inset:0;background:#0009}
+.shcard{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,480px);background:var(--card);border-radius:28px 28px 0 0;padding:24px 20px calc(24px + var(--safe-b));animation:up .25s ease-out}
+@keyframes up{from{transform:translate(-50%,40px);opacity:0}}
+.shcard .k{color:#c9cbe8;font-weight:600}
+.shcard h3{margin:4px 0 8px;font-size:26px}
+.shcard p{margin:0 0 12px;color:#e0e1f5;line-height:1.45}
+.shcard .rw{color:#c9cbe8;font-size:14px;margin-bottom:18px}
+#modal{display:none;z-index:90}
+#modal.open{display:grid;place-items:center;padding:20px}
+.mcard{position:relative;width:min(100%,380px);background:var(--card);border-radius:26px;padding:24px;box-shadow:0 8px 0 var(--card-edge);animation:pop .2s}
+.mcard h3{margin:0 0 8px;font-size:24px}.mcard p{margin:0 0 20px;color:#e0e1f5;line-height:1.45}
+.mcard .btns{display:grid;gap:12px}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+
+/* ---------- Écran de leçon ---------- */
+#lesson{position:fixed;inset:0;z-index:50;display:none;background:var(--bg-out)}
+#lesson.open{display:block}
+.lwrap{width:100%;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+.ltop{display:flex;align-items:center;gap:14px;padding:calc(14px + var(--safe-t)) 16px 8px}
+.xbtn{border:0;background:none;color:#c9cbe8;padding:4px;display:grid}
+.lbarw{flex:1;height:16px;border-radius:10px;background:#35375f;overflow:hidden}
+#lbar{height:100%;width:0;border-radius:10px;background:var(--lav);transition:width .45s}
+#lbody{flex:1;min-height:0;overflow:auto;padding:12px 18px;display:flex;flex-direction:column;gap:14px;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+#lfoot{flex:none}
+.fbtn{padding:12px 16px calc(16px + var(--safe-b))}
+.fb{padding:18px 18px calc(18px + var(--safe-b));border-radius:26px 26px 0 0;animation:upb .25s ease-out}
+@keyframes upb{from{transform:translateY(60px);opacity:0}}
+.fb.good{background:#123a29}.fb.bad{background:#4a1c2d}
+.fb .t{font:700 22px var(--font);margin-bottom:6px}
+.fb.good .t{color:var(--good)}.fb.bad .t{color:var(--bad)}
+.fb .s{margin-bottom:16px;line-height:1.45;color:#e8e8f6}
+
+.info{display:flex;flex-direction:column;gap:14px}
+.bulb{font-size:42px}
+.info h2{margin:0;font-size:28px;line-height:1.2}
+.info p{margin:0;font-size:18px;line-height:1.55;color:#e0e1f5}
+.codeblock{margin:0;background:#161630;border:2px solid #3a3c6c;border-radius:18px;padding:16px;font:500 17px/1.7 var(--mono);white-space:pre-wrap;overflow:auto}
+.arrow{color:var(--muted);font-weight:600;text-align:center}
+.browser{background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a3c6c;flex:1;min-height:130px}
+.bbar{display:flex;align-items:center;gap:6px;background:#e9e9f5;padding:9px 12px;font:12px var(--mono);color:#666}
+.bbar i{width:10px;height:10px;border-radius:50%;background:#c4c4d8}
+.bbar span{margin-left:8px;background:#fff;padding:3px 10px;border-radius:8px;flex:1}
+.browser iframe{border:0;width:100%;flex:1;min-height:100px;background:#fff}
+
+.prompt{font-size:20px;line-height:1.45;font-weight:600}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:18px;border:2px solid #3a3c6c;background:#2f3160;color:#fff;font:600 17px var(--font);box-shadow:0 5px 0 #23254d}
+.opt b{flex:none;width:32px;height:32px;border-radius:10px;border:2px solid #5b5e94;display:grid;place-items:center;font:700 14px var(--mono);color:#c9cbe8}
+.opt.sel{border-color:var(--lav);background:#413a78}.opt.sel b{background:var(--lav);color:#1a1240;border-color:var(--lav)}
+.opt.ok{border-color:var(--good);background:#16452f}.opt.ko{border-color:var(--bad);background:#4a1c2d;animation:shake .35s}
+.opt span{font-family:var(--mono);font-size:16px}
+
+.editor{flex:1;min-height:210px;display:flex;flex-direction:column;background:#161630;border:2px solid #3a3c6c;border-radius:20px;overflow:hidden}
+.etabs{display:flex;background:#1f1f42;flex:none}
+.etab{flex:1;padding:11px;font:600 14px var(--font);color:var(--muted);background:none;border:0;border-bottom:3px solid transparent}
+.etab.on{color:#fff;border-bottom-color:var(--lav)}
+.epane{flex:1;min-height:0;overflow:auto;display:none}
+.editor[data-tab=code] .pane-code{display:block}
+.editor[data-tab=browser] .pane-browser{display:flex;flex-direction:column}
+.pane-browser .browser{border:0;border-radius:0}
+.code{font:500 17px/1.8 var(--mono);padding:12px 12px 12px 0}
+.ln{display:flex;gap:12px}
+.ln>i{width:36px;text-align:right;color:#5b5e94;font-style:normal;flex:none;user-select:none}
+.ln .ph{color:#6b6ea3}
+.tok{cursor:pointer;border-radius:4px}.tok:active{background:#ffffff22}
+.c-tag{color:#ff8fb8}.c-attr{color:#ffd37a}.c-str{color:#8be9a8}.c-txt{color:#fff}
+.caret{display:inline-block;width:2px;height:1.2em;background:var(--lav);vertical-align:text-bottom;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:4px 0 6px;flex:none}
+.chip{border:0;border-radius:14px;padding:13px 15px;background:var(--card);color:#fff;font:700 16px var(--mono);box-shadow:0 5px 0 var(--card-edge);transition:transform .08s}
+.chip:active{transform:translateY(4px);box-shadow:0 1px 0 var(--card-edge)}
+.chip.used{opacity:.22;box-shadow:none;pointer-events:none}
+
+.fin{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.fin .big{font-size:84px;animation:pop .5s}
+.fin h2{margin:0;font-size:32px}
+.fin .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin-top:8px}
+.fin .c{background:var(--card);border-radius:18px;padding:14px 6px;box-shadow:0 5px 0 var(--card-edge)}
+.fin .c span{display:block;color:#c9cbe8;font-size:13px;margin-bottom:4px}
+.fin .c b{font:700 24px var(--mono)}
+.fin p{margin:6px 0 0;color:#e0e1f5;line-height:1.5}
+
+.c-com{color:#7f84b8;font-style:italic}
+.code{overflow-wrap:anywhere}
+.hearts{font-size:20px;letter-spacing:2px;white-space:nowrap}
+.banner{position:absolute;left:4px;right:4px;height:84px;z-index:1;display:flex;flex-direction:column;justify-content:center;padding:0 22px;border-radius:22px;background:var(--card);box-shadow:0 6px 0 var(--card-edge)}
+.banner .bn{font:700 13px var(--mono);letter-spacing:.12em;color:var(--lav)}
+.banner .bt{font:700 20px var(--font);margin-top:3px}
+.banner.done{background:#3d3a78}
+.banner.locked{opacity:.55}
+.node.boss{border-radius:50%}
+[hidden]{display:none!important}
+.search{width:100%;background:#2f3160;border:2px solid #3a3c6c;border-radius:16px;padding:13px 16px;color:#fff;font:600 16px var(--font);margin-bottom:16px}
+.vpart{background:var(--card);border-radius:22px;padding:6px 16px 10px;margin-bottom:14px;box-shadow:0 5px 0 var(--card-edge)}
+.vpart>summary{cursor:pointer;list-style:none;padding:12px 0;font:700 18px var(--font)}
+.vpart>summary::-webkit-details-marker{display:none}
+.vpart>summary span{display:block;font:700 12px var(--mono);letter-spacing:.12em;color:var(--lav);margin-bottom:2px}
+.vlesson{font:700 13px var(--mono);color:#c9cbe8;margin:14px 0 8px;text-transform:uppercase;letter-spacing:.06em}
+.vcard{background:#2f3160;border-radius:16px;padding:14px;margin-bottom:10px}
+.vt{font:700 17px var(--mono);margin-bottom:6px;overflow-wrap:anywhere}
+.vm{color:#e0e1f5;line-height:1.45;margin-bottom:8px}
+.vc{margin:0 0 8px;background:#161630;border:2px solid #3a3c6c;border-radius:12px;padding:10px 12px;font:500 14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.vr{color:#ffd37a;font-size:14px;line-height:1.4}
+.btn.sm{padding:12px 10px;font-size:14px;border-radius:14px;width:auto;flex:1}
+.crbar{display:flex;gap:8px;margin:12px 0}
+.nameinp.wide{width:100%;margin:0 0 6px}
+.seg2{display:grid;grid-template-columns:1fr 1fr;background:#2f3160;border-radius:16px;padding:4px;margin:12px 0}
+.seg2 button{border:0;background:none;color:var(--muted);font:700 15px var(--font);padding:11px;border-radius:12px}
+.seg2 button.on{background:var(--lav);color:#1a1240}
+.snips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.snips::-webkit-scrollbar{display:none}
+.snip{flex:none;border:0;border-radius:12px;padding:11px 14px;background:var(--card);color:#fff;font:700 15px var(--mono);box-shadow:0 4px 0 var(--card-edge)}
+.snip:active{transform:translateY(3px);box-shadow:none}
+.crta{width:100%;height:50vh;min-height:320px;resize:none;background:#161630;color:#e8e8f6;border:2px solid #3a3c6c;border-radius:16px;padding:14px;font:500 15px/1.6 var(--mono);white-space:pre;overflow:auto;tab-size:2}
+.crbrowser{height:60vh;min-height:360px}
+.crbrowser iframe{flex:1;width:100%;border:0;background:#fff}
+.crcard{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 5px 0 var(--card-edge)}
+.crinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.crinfo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+.crinfo span{color:var(--muted);font-size:13px}
+.crcard .btn.sm{flex:none;padding:11px 14px}
+
+#toast{position:fixed;z-index:100;left:50%;top:calc(80px + var(--safe-t));transform:translate(-50%,-20px);background:#fff;color:#2a1566;font:700 15px var(--font);padding:12px 18px;border-radius:16px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0006}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.float{position:fixed;z-index:95;left:50%;bottom:34%;font:700 28px var(--mono);color:#ffd66b;text-shadow:0 2px 0 #0005;animation:fl .9s ease-out forwards;pointer-events:none}
+@keyframes fl{to{transform:translateY(-70px);opacity:0}}
+#confetti{position:fixed;inset:0;z-index:99;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top" id="top"></header>
+  <main id="view"></main>
+  <div id="recap"></div>
+  <nav id="nav">
+    <button class="tab on" data-act="tab" data-tab="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Apprendre</button>
+    <button class="tab" data-act="tab" data-tab="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Pratique</button>
+    <button class="tab" data-act="tab" data-tab="vocab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Vocabulaire</button>
+    <button class="tab" data-act="tab" data-tab="create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Création</button>
+    <button class="tab" data-act="tab" data-tab="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Classement</button>
+    <button class="tab" data-act="tab" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>Profil</button>
+  </nav>
+</div>
+
+<section id="lesson">
+  <div class="lwrap">
+    <div class="ltop">
+      <button class="xbtn" data-act="quit" aria-label="Fermer"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <div class="lbarw"><div id="lbar"></div></div><div class="hearts" id="hearts"></div>
+    </div>
+    <div id="lbody"></div>
+    <div id="lfoot"></div>
+  </div>
+</section>
+<div id="sheet"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ============================================================
+   HTML QUEST — TOUT SE MODIFIE ICI
+   1) CONFIG : récompenses, vies du boss, titres
+   2) LES PARTIES : chaque partie = des leçons + un boss de révision automatique
+   Les couleurs sont dans le <style> tout en haut, dans :root { ... }
+   ------------------------------------------------------------
+   Pour ajouter une leçon, copie un bloc L("id","Titre","Description", étapes...)
+   Étapes disponibles :
+     I("Titre","Texte avec `code` et **gras**", `code d'exemple`)   -> explication + aperçu
+     Q("Question ?", `bonne réponse|fausse|fausse|fausse`, "indice", "explication")
+         (la bonne réponse est TOUJOURS la première : l'app mélange l'ordre toute seule)
+     B("Consigne", `bloc1|bloc2|bloc3`, `piège1|piège2`, "indice")
+         (les blocs de la bonne réponse DANS L'ORDRE, puis les blocs pièges)
+   Un boss de révision est ajouté automatiquement à la fin de chaque partie.
+   ============================================================ */
+const CONFIG = {
+  track: 'Développeur Full-Stack',
+  coinsPerStep: 2,          // pièces par étape réussie du premier coup
+  coinsPerLesson: 20,       // bonus de fin de leçon (1re fois)
+  keysForPerfect: 1,        // clés si leçon sans aucune faute
+  partBoss: { steps: 10, lives: 3, coins: 50, keys: 1, perfectBonus: 25 },
+  diploma: { coins: 300, keys: 3 },
+  quick: { steps: 5, coins: 10 },
+  marathon: { steps: 10, coins: 40, keyCost: 1 }
+};
+
+const PARTS = [];
+const I = (title,text,code,demo=true) => ({type:'info',title,text,code,demo:!!code&&demo});
+const Q = (q,opts,hint,explain) => ({type:'quiz',q,options:opts.split('|'),answer:0,hint,explain});
+const B = (prompt,ans,extra,hint) => {const a=ans.split('|');return {type:'blocks',prompt,answer:a,pool:a.concat(extra?extra.split('|'):[]),hint,multiline:true};};
+const L = (id,title,desc,...steps) => ({id,title,desc,steps});
+const P = (id,title,desc,...lessons) => PARTS.push({id,title,desc,lessons});
+
+/* Vocabulaire : W("id de la leçon", `mot|sens|exemple de code|règle d'ordre (facultatif)`, ...) */
+const VOCAB = {};
+const W = (id, ...e) => { VOCAB[id] = e.map(s => { const [t,m,c,r] = s.split('|'); return {t,m,c,r}; }); };
+
+/* ========== PARTIE 1 ========== */
+P("p1","Les bases","Titres, texte, boutons, liens et listes.",
+ L("l1","Ta première balise","Découvre ce qu'est le HTML et écris ton premier titre.",
+  I("Le HTML, c'est quoi ?","Le HTML est le **squelette** d'une page web. Il utilise des **balises** pour dire au navigateur : « ceci est un titre », « ceci est un bouton », « ceci est une image ».",`<h1>Bonjour !</h1>`),
+  I("Ouvrir et fermer","La plupart des balises vont par deux : une balise **ouvrante** `<h1>` et une balise **fermante** `</h1>` (avec un `/`). Ton contenu se met entre les deux.",`<h1>Mon titre</h1>`),
+  Q("Quelle balise ferme `<h1>` ?",`</h1>|<h1>|<end>|/h1`,"La balise fermante ressemble à l'ouvrante, mais avec un `/` devant.","Exact : `</h1>` ferme le titre."),
+  B("Assemble un titre qui affiche **Salut le monde**.",`<h1>|Salut le monde|</h1>`,`<p>|</p>`,"Ouvre avec `<h1>`, mets le texte, puis ferme avec `</h1>`.")),
+ L("l2","Titres et paragraphes","Structure un texte avec des titres et des paragraphes.",
+  I("Des titres de toutes tailles","Il y a 6 niveaux de titres : `<h1>` est le plus grand, `<h6>` le plus petit. Pour du texte normal, on utilise `<p>` (paragraphe).",`<h1>Grand titre</h1>\n<h2>Sous-titre</h2>\n<p>Un paragraphe de texte.</p>`),
+  Q("Quelle balise sert à écrire un paragraphe ?",`<p>|<para>|<text>|<h1>`,"Pense à la première lettre de « paragraphe ».","Oui, `<p>` pour paragraphe."),
+  B("Écris un sous-titre **Mon menu** suivi d'un paragraphe **Pizza maison**.",`<h2>|Mon menu|</h2>|<p>|Pizza maison|</p>`,`<h1>|</h1>`,"D'abord le `<h2>` complet, puis le `<p>` complet.")),
+ L("l3","Les boutons","Ajoute un bouton cliquable à ta page.",
+  I("Le bouton","`<button>` crée un bouton. Le texte entre les balises est ce que la personne voit. Réserver, Commander, Acheter… les boutons sont partout.",`<button>Commander</button>`),
+  Q("Que peut-il se passer si tu oublies `</button>` ?",`La suite de la page peut mal s'afficher|Rien, c'est pareil|Le bouton devient rouge|Le site se supprime`,"Sans balise fermante, le navigateur ne sait pas où le bouton s'arrête.","Oui : une balise non fermée peut casser la suite."),
+  B("Crée un bouton **Commander**.",`<button>|Commander|</button>`,`<h1>|</h1>`,"`<button>`, le texte, puis `</button>`."),
+  B("Affiche le titre **Pizzeria**, puis un bouton **Réserver**.",`<h1>|Pizzeria|</h1>|<button>|Réserver|</button>`,`<p>|</p>`,"Le titre d'abord, le bouton ensuite.")),
+ L("l4","Les liens","Envoie tes visiteurs vers une autre page.",
+  I("Le lien","La balise `<a>` crée un lien. L'adresse de destination se met dans l'**attribut** `href`.",`<a href="https://exemple.com">Mon site</a>`),
+  Q("Quel attribut contient l'adresse d'un lien ?",`href|src|link|url`,"`href` = « hypertext reference ».","Oui : `href` contient la destination."),
+  B("Crée un lien qui affiche **Voir le menu**.",`<a href="#">|Voir le menu|</a>`,`<link>|</p>`,"Le `#` veut dire « reste sur cette page » : pratique pour s'entraîner.")),
+ L("l5","Les listes","Fais une liste à puces, comme sur un menu.",
+  I("Les listes","`<ul>` crée une liste à puces. Chaque élément est dans une balise `<li>`.",`<ul>\n  <li>Pizza</li>\n  <li>Pâtes</li>\n</ul>`),
+  Q("Quelle balise représente un élément d'une liste ?",`<li>|<item>|<ul>|<list>`,"`li` = « list item ».","Oui : `<li>` = un élément de la liste."),
+  B("Crée une liste avec **Pizza** et **Pâtes**.",`<ul>|<li>|Pizza|</li>|<li>|Pâtes|</li>|</ul>`,`<p>`,"Un `<ul>` qui contient deux `<li>` complets."))
+);
+
+/* ========== PARTIE 2 ========== */
+P("p2","Le squelette d'une page","Doctype, head, body, meta et commentaires.",
+ L("p2l1","La page complète","Le squelette que toute page HTML doit avoir.",
+  I("Le squelette","Une vraie page HTML commence par `<!DOCTYPE html>` (« ceci est du HTML moderne »), puis `<html>` qui englobe tout. À l'intérieur : `<head>` (les infos cachées) et `<body>` (ce que l'on voit).",`<!DOCTYPE html>\n<html lang="fr">\n  <head>\n    <title>Ma page</title>\n  </head>\n  <body>\n    <h1>Bonjour</h1>\n  </body>\n</html>`),
+  Q("Quelle balise englobe **toute** la page ?",`<html>|<body>|<head>|<main>`,"C'est la plus grande, celle qui contient les deux autres.","Oui : `<html>` contient `<head>` et `<body>`."),
+  B("Assemble le squelette d'une page, dans le bon ordre.",`<!DOCTYPE html>|<html>|<head>|</head>|<body>|</body>|</html>`,`<footer>|</footer>`,"Doctype, `<html>`, puis `<head>` fermé, `<body>` fermé, et enfin `</html>`.")),
+ L("p2l2","Head et body","Ce qui est caché, ce qui est visible.",
+  I("Caché ou visible ?","Le `<head>` contient des informations **invisibles** sur la page (le titre de l'onglet, l'encodage…). Le `<body>` contient **tout ce que le visiteur voit** : titres, textes, images, boutons.",`<head>\n  <title>Pizzeria Luigi</title>\n</head>\n<body>\n  <h1>Bienvenue chez Luigi</h1>\n</body>`),
+  Q("Où mets-tu un titre `<h1>` que le visiteur doit voir ?",`Dans le <body>|Dans le <head>|Avant le <!DOCTYPE html>|Après </html>`,"Ce que l'on voit va dans le corps de la page (« body » = corps).","Oui : le contenu visible va dans `<body>`."),
+  B("Crée un `<head>` avec le titre d'onglet **Mon site**, puis un `<body>` avec un titre **Accueil**.",`<head>|<title>|Mon site|</title>|</head>|<body>|<h1>|Accueil|</h1>|</body>`,`<footer>`,"Le `<title>` va dans le `<head>`, le `<h1>` dans le `<body>`.")),
+ L("p2l3","Les balises meta","Accents, encodage et infos pour le navigateur.",
+  I("Les balises meta","`<meta>` donne des infos au navigateur. La plus importante : `<meta charset=\"UTF-8\">`, qui permet d'afficher correctement les accents (é, è, à…). Elle n'a **pas** de balise fermante.",`<head>\n  <meta charset="UTF-8">\n  <title>Café de la gare</title>\n</head>`,false),
+  Q("Quelle balise permet d'afficher correctement les accents ?",`<meta charset="UTF-8">|<meta accents="oui">|<accent>|<title>é</title>`,"Cherche le mot « charset » (jeu de caractères).","Oui : `charset=\"UTF-8\"` gère les accents."),
+  B("Assemble un `<head>` avec l'encodage UTF-8 puis le titre **Mon café**.",`<head>|<meta charset="UTF-8">|<title>|Mon café|</title>|</head>`,`<meta>`,"L'encodage d'abord, puis le titre.")),
+ L("p2l4","Les commentaires","Laisse des notes invisibles dans ton code.",
+  I("Les commentaires","Un commentaire est une note pour toi : le visiteur **ne la voit pas**. Il s'écrit `<\!-- comme ça -->`. Pratique pour se repérer dans un long code.",`<\!-- Titre principal -->\n<h1>Bienvenue</h1>`),
+  Q("Que voit le visiteur d'un commentaire `<\!-- note -->` ?",`Rien du tout|Le texte en gris|Le texte en petit|Un message d'erreur`,"Un commentaire est réservé à celui qui lit le code.","Exact : il est ignoré par le navigateur."),
+  B("Ajoute le commentaire **Titre principal** avant un titre **Bienvenue**.",`<\!-- Titre principal -->|<h1>|Bienvenue|</h1>`,`<\!-- Bienvenue -->`,"Un commentaire commence par `<\!--` et finit par `-->`."))
+);
+
+/* ========== PARTIE 3 ========== */
+P("p3","Mettre le texte en forme","Gras, citations, indices et caractères spéciaux.",
+ L("p3l1","Gras et italique","Mets en valeur les mots importants.",
+  I("Mettre en valeur","`<strong>` met un texte en gras (important) et `<em>` l'accentue (italique). Tu peux les placer au milieu d'une phrase.",`<p>Ceci est <strong>très important</strong> et <em>un peu accentué</em>.</p>`),
+  Q("Quelle balise met un mot en gras (importance forte) ?",`<strong>|<bold>|<big>|<gras>`,"Le mot anglais signifie « fort ».","Oui : `<strong>`."),
+  B("Écris la phrase **Vente très rapide** avec **très** en gras.",`<p>|Vente |<strong>|très|</strong>| rapide|</p>`,`<em>|</em>`,"Coupe la phrase en trois : avant, le mot en `<strong>`, après.")),
+ L("p3l2","Retour à la ligne et séparateur","Aère ton texte avec br et hr.",
+  I("`<br>` et `<hr>`","`<br>` fait un retour à la ligne **dans** un paragraphe. `<hr>` trace une ligne horizontale pour séparer deux parties. Aucune des deux n'a de balise fermante.",`<p>Ligne 1<br>Ligne 2</p>\n<hr>\n<p>Autre partie</p>`),
+  Q("Quelle balise trace une ligne horizontale ?",`<hr>|<br>|<line>|<tr>`,"`hr` = « horizontal rule ».","Oui : `<hr>`."),
+  B("Écris un paragraphe avec **Ligne 1**, un retour à la ligne, puis **Ligne 2**.",`<p>|Ligne 1|<br>|Ligne 2|</p>`,`<hr>`,"Le `<br>` se place entre les deux textes, dans le `<p>`.")),
+ L("p3l3","Les citations","Cite quelqu'un proprement.",
+  I("Citer quelqu'un","`<blockquote>` sert à une citation en bloc. `<q>` sert à une courte citation au milieu d'une phrase. `<cite>` indique la source.",`<blockquote>Fais-le maintenant.</blockquote>\n<p>Il a dit : <q>Courage</q></p>`),
+  Q("Quelle balise utilises-tu pour une courte citation au milieu d'une phrase ?",`<q>|<blockquote>|<quote>|<cite>`,"La plus courte des deux.","Oui : `<q>`. `<blockquote>` est pour les citations en bloc."),
+  B("Affiche la citation en bloc **Fais-le maintenant**.",`<blockquote>|Fais-le maintenant|</blockquote>`,`<q>|</q>`,"Une seule balise englobante suffit.")),
+ L("p3l4","Petits détails de texte","Surligner, indice, exposant.",
+  I("Petits détails","`<mark>` surligne, `<small>` écrit en petit, `<sub>` met en indice (H₂O), `<sup>` en exposant (m²).",`<p>Eau : H<sub>2</sub>O</p>\n<p>Surface : 20 m<sup>2</sup></p>\n<p>Promo : <mark>-20 %</mark></p>`),
+  Q("Quelle balise surligne un texte ?",`<mark>|<hilite>|<strong>|<small>`,"Comme un surligneur jaune.","Oui : `<mark>`."),
+  B("Écris **H2O** avec le 2 en indice.",`<p>|H|<sub>|2|</sub>|O|</p>`,`<sup>|</sup>`,"L'indice descend : `<sub>` (sub = dessous).")),
+ L("p3l5","Caractères spéciaux","Afficher ©, < et & sans casser la page.",
+  I("Les entités","Certains caractères ont un rôle spécial en HTML. Pour les afficher, on écrit des **entités** : `&lt;` pour <, `&gt;` pour >, `&amp;` pour &, `&copy;` pour ©.",`<p>&copy; 2026 - Tous droits réservés</p>\n<p>5 &lt; 10</p>`),
+  Q("Que faut-il écrire pour afficher le symbole © ?",`&copy;|&c;|(c)|<copyright>`,"Ça commence par `&` et finit par `;`.","Oui : `&copy;`."),
+  B("Écris **© 2026** dans un paragraphe.",`<p>|&copy; 2026|</p>`,`&lt; 2026`,"Utilise l'entité du copyright."))
+);
+
+/* ========== PARTIE 4 ========== */
+P("p4","Listes et imbrication","Listes numérotées, sous-listes et règles d'imbrication.",
+ L("p4l1","Listes numérotées","Une recette, un classement : numérote automatiquement.",
+  I("La liste numérotée","`<ol>` crée une liste **numérotée** (ordered list). Chaque élément reste un `<li>`. Parfait pour une recette ou un classement.",`<ol>\n  <li>Mélanger</li>\n  <li>Cuire</li>\n</ol>`),
+  Q("Quelle balise crée une liste numérotée ?",`<ol>|<ul>|<nl>|<li>`,"`ol` = « ordered list ».","Oui : `<ol>` numérote automatiquement."),
+  B("Crée une liste numérotée : **Mélanger**, puis **Cuire**.",`<ol>|<li>|Mélanger|</li>|<li>|Cuire|</li>|</ol>`,`<ul>|</ul>`,"Les `<li>` sont dans un `<ol>`.")),
+ L("p4l2","Imbriquer les balises","La règle des poupées russes.",
+  I("Imbriquer les balises","On peut mettre une balise **dans** une autre. La règle : la dernière ouverte est la première fermée, comme des poupées russes.",`<p>Bienvenue <strong>chez nous</strong></p>\n<ul>\n  <li><a href="#">Menu</a></li>\n</ul>`),
+  Q("Quel code est **correctement** imbriqué ?",`<p><strong>Salut</strong></p>|<p><strong>Salut</p></strong>|<strong><p>Salut</strong></p>|<p><strong>Salut</strong>`,"Ferme dans l'ordre inverse de l'ouverture.","Oui : `<strong>` ouvert en dernier, fermé en premier."),
+  B("Crée une liste avec un seul élément : un lien **Menu**.",`<ul>|<li>|<a href="#">|Menu|</a>|</li>|</ul>`,`<ol>|</ol>`,"Le lien est dans le `<li>`, qui est dans le `<ul>`.")),
+ L("p4l3","Listes dans des listes","Fais un sous-menu.",
+  I("Des listes dans des listes","Pour faire un sous-menu, place un **nouveau `<ul>` à l'intérieur d'un `<li>`**.",`<ul>\n  <li>Boissons\n    <ul>\n      <li>Thé</li>\n      <li>Café</li>\n    </ul>\n  </li>\n</ul>`),
+  Q("Où place-t-on la sous-liste ?",`Dans un <li>|À côté du <ul>|Dans le <head>|Dans un <p> vide`,"La sous-liste appartient à un élément de la liste.","Oui : la sous-liste est dans un `<li>`."),
+  B("Crée **Boissons** avec une sous-liste contenant **Thé**.",`<ul>|<li>|Boissons|<ul>|<li>|Thé|</li>|</ul>|</li>|</ul>`,`<ol>`,"Un `<ul>` dans le `<li>` de Boissons.")),
+ L("p4l4","Listes de description","Termes et définitions.",
+  I("Les listes de description","`<dl>` crée une liste de définitions. `<dt>` est le terme, `<dd>` sa description.",`<dl>\n  <dt>HTML</dt>\n  <dd>Le squelette du web</dd>\n</dl>`),
+  Q("Dans une liste `<dl>`, quelle balise contient la description ?",`<dd>|<dt>|<dl>|<li>`,"`dd` = « description details ».","Oui : `<dt>` = terme, `<dd>` = description."),
+  B("Crée la définition : terme **HTML**, description **Le squelette du web**.",`<dl>|<dt>|HTML|</dt>|<dd>|Le squelette du web|</dd>|</dl>`,`<li>|</li>`,"Le terme d'abord, sa description ensuite."))
+);
+
+/* ========== PARTIE 5 ========== */
+P("p5","Liens et attributs","Attributs, liens externes, ancres, mail, id et class.",
+ L("p5l1","Les attributs","Ajoute des infos à tes balises.",
+  I("Un attribut, c'est quoi ?","Un attribut ajoute une info à une balise. Il s'écrit **dans la balise ouvrante**, sous la forme `nom=\"valeur\"`. Tu en connais déjà un : `href`.",`<a href="https://exemple.com" title="Mon site">Visiter</a>`),
+  Q("Où écrit-on les attributs ?",`Dans la balise ouvrante|Dans la balise fermante|Entre les deux balises|Avant le <!DOCTYPE>`,"Regarde où se trouve `href` dans `<a href=\"...\">`.","Oui : dans la balise ouvrante."),
+  B("Crée un lien vers **#**, avec l'infobulle **Accueil**, qui affiche **Maison**.",`<a href="#" title="Accueil">|Maison|</a>`,`<a title="#">`,"Deux attributs dans la même balise ouvrante.")),
+ L("p5l2","Nouvel onglet","Ouvre un lien sans quitter ton site.",
+  I("Ouvrir dans un nouvel onglet","`target=\"_blank\"` ouvre le lien dans un **nouvel onglet**. Utile pour les liens vers d'autres sites : ton visiteur ne quitte pas le tien.",`<a href="https://exemple.com" target="_blank">Ouvrir</a>`),
+  Q("Quel attribut ouvre un lien dans un nouvel onglet ?",`target="_blank"|open="new"|newtab="true"|href="_blank"`,"Cherche le mot « blank » (page vide).","Oui : `target=\"_blank\"`."),
+  B("Crée un lien **Ouvrir** vers exemple.com qui s'ouvre dans un nouvel onglet.",`<a href="https://exemple.com"| target="_blank"|>|Ouvrir|</a>`,` target="_self"`,"Les deux attributs sont dans la balise ouvrante.")),
+ L("p5l3","Pages et sections","Lier tes pages entre elles.",
+  I("Liens vers d'autres pages","Pour lier une autre page de **ton** site, écris juste son nom de fichier : `href=\"contact.html\"`. Pour aller à un endroit précis de la page, donne-lui un `id` puis utilise `#` + cet id.",`<a href="contact.html">Contact</a>\n<a href="#menu">Voir le menu</a>\n<h2 id="menu">Notre menu</h2>`),
+  Q("Quel `href` mène à l'élément qui a `id=\"menu\"` ?",`#menu|menu.html|id:menu|@menu`,"Un dièse suivi de l'id.","Oui : `#menu`."),
+  B("Crée un lien **Contact** vers la page contact.html.",`<a href="contact.html">|Contact|</a>`,`<a href="#contact">`,"On écrit juste le nom du fichier.")),
+ L("p5l4","Mail et téléphone","Un clic pour écrire ou appeler.",
+  I("Écrire ou appeler","`mailto:` ouvre l'application mail, `tel:` lance un appel (génial sur mobile !).",`<a href="mailto:salut@exemple.com">Écris-moi</a>\n<a href="tel:+33612345678">Appelle-moi</a>`),
+  Q("Quel début de `href` ouvre un nouveau mail ?",`mailto:|email:|mail=|send:`,"Mail + « to » (à).","Oui : `mailto:`."),
+  B("Crée un lien **Appelle-moi** qui compose le numéro +33612345678.",`<a href="tel:+33612345678">|Appelle-moi|</a>`,`<a href="mailto:+33612345678">`,"Utilise `tel:` devant le numéro.")),
+ L("p5l5","id et class","Nomme et classe tes éléments.",
+  I("id et class","`id` donne un **nom unique** à un élément (un seul par page). `class` range des éléments dans une **catégorie** réutilisable. Très utile pour le style plus tard.",`<p id="intro" class="texte">Bonjour</p>\n<p class="texte">Merci</p>`),
+  Q("Lequel doit être **unique** dans toute la page ?",`id|class|href|alt`,"Un identifiant, comme un numéro de carte d'identité.","Oui : un `id` n'existe qu'une fois."),
+  B("Crée un paragraphe **Bonjour** avec l'id **intro** et la classe **texte**.",`<p| id="intro"| class="texte"|>|Bonjour|</p>`,` id="texte"`,"Deux attributs dans le `<p>` ouvrant."))
+);
+
+/* ========== PARTIE 6 ========== */
+P("p6","Les images","img, alt, tailles, chemins et légendes.",
+ L("p6l1","L'image","Affiche ta première image.",
+  I("Afficher une image","`<img>` affiche une image. `src` donne le fichier, `alt` décrit l'image. C'est une balise **orpheline** : pas de balise fermante.",`<img src="chat.jpg" alt="Un chat gris">`),
+  Q("Une balise `<img>` a-t-elle besoin d'une balise fermante ?",`Non, c'est une balise orpheline|Oui, avec </img>|Oui, avec </image>|Seulement sur mobile`,"Comme `<br>` et `<hr>`.","Oui : `<img>` se suffit à elle-même."),
+  B("Assemble une image : fichier **chat.jpg**, description **Un chat**.",`<img| src="chat.jpg"| alt="Un chat"|>`,` href="chat.jpg"|</img>`,"`src` = la source, `alt` = la description.")),
+ L("p6l2","Le texte alternatif","Rends tes images accessibles.",
+  I("Le texte alternatif","`alt` décrit l'image : il est lu par les lecteurs d'écran (personnes aveugles), affiché si l'image ne charge pas, et utile pour Google. **Toujours** le remplir.",`<img src="logo.png" alt="Logo de la pizzeria Luigi">`),
+  Q("À quoi sert l'attribut `alt` ?",`À décrire l'image avec des mots|À changer sa taille|À l'agrandir au clic|À la rendre transparente`,"Pense aux personnes qui ne voient pas l'image.","Oui : `alt` décrit l'image."),
+  B("Affiche logo.png avec le texte alternatif **Logo**.",`<img| src="logo.png"| alt="Logo"|>`,` title="logo.png"| width="50"`,"N'oublie pas `alt`.")),
+ L("p6l3","La taille","Largeur et hauteur d'une image.",
+  I("Régler la taille","`width` et `height` donnent la largeur et la hauteur **en pixels**. Si tu n'en mets qu'une, l'autre s'adapte automatiquement.",`<img src="photo.jpg" alt="Photo" width="200">`),
+  Q("Quel attribut règle la largeur d'une image ?",`width|large|wide|size-x`,"Le mot anglais pour « largeur ».","Oui : `width`."),
+  B("Affiche photo.jpg (alt **Photo**) avec une largeur de **200**.",`<img| src="photo.jpg"| alt="Photo"| width="200"|>`,` height="photo"`,"Quatre morceaux, dans l'ordre.")),
+ L("p6l4","Les chemins","Où se trouve le fichier ?",
+  I("Où est le fichier ?","Le `src` dit où trouver l'image. `src=\"chat.jpg\"` : dans le **même dossier** que la page. `src=\"images/chat.jpg\"` : dans le sous-dossier `images`. `src=\"https://...\"` : sur Internet.",`<img src="images/pizza.jpg" alt="Pizza">`),
+  Q("Ton image est dans le dossier `images`. Quel `src` est bon ?",`images/pizza.jpg|pizza.jpg/images|/pizza.jpg|dossier:pizza.jpg`,"Dossier, puis slash, puis nom du fichier.","Oui : `images/pizza.jpg`."),
+  B("Affiche pizza.jpg qui se trouve dans le dossier **images** (alt **Pizza**).",`<img| src="images/pizza.jpg"| alt="Pizza"|>`,` src="pizza.jpg"`,"Le chemin commence par le nom du dossier.")),
+ L("p6l5","Image avec légende","figure et figcaption.",
+  I("Image avec légende","`<figure>` enveloppe une image et `<figcaption>` écrit sa légende.",`<figure>\n  <img src="mer.jpg" alt="La mer">\n  <figcaption>La mer au coucher du soleil</figcaption>\n</figure>`),
+  Q("Quelle balise sert de légende à une `<figure>` ?",`<figcaption>|<caption>|<legend>|<title>`,"Fig(ure) + caption (légende).","Oui : `<figcaption>`."),
+  B("Assemble une figure avec l'image mer.jpg (alt **La mer**) et la légende **Vue sur la mer**.",`<figure>|<img src="mer.jpg" alt="La mer">|<figcaption>|Vue sur la mer|</figcaption>|</figure>`,`<caption>|</caption>`,"L'image d'abord, la légende ensuite, le tout dans `<figure>`."))
+);
+
+/* ========== PARTIE 7 ========== */
+P("p7","Structurer la page","div, span et balises sémantiques.",
+ L("p7l1","div et span","Les deux boîtes de base.",
+  I("`div` et `span`","`<div>` est une **boîte** qui prend toute la largeur (un bloc). `<span>` entoure un bout de texte **sans casser la ligne**. Ils n'ont aucun style par défaut : ils servent à organiser.",`<div>\n  <p>Prix : <span>12 €</span></p>\n</div>`),
+  Q("Quelle balise entoure un mot au milieu d'une phrase sans couper la ligne ?",`<span>|<div>|<section>|<p>`,"C'est la balise « en ligne ».","Oui : `<span>` est en ligne, `<div>` est un bloc."),
+  B("Écris **Prix : 12 €** avec **12 €** dans un `<span>`.",`<p>|Prix : |<span>|12 €|</span>|</p>`,`<div>|</div>`,"Le `<span>` est dans le `<p>`.")),
+ L("p7l2","En-tête, menu, pied de page","header, nav et footer.",
+  I("header, nav, footer","`<header>` = l'en-tête, `<nav>` = le menu de navigation, `<footer>` = le pied de page. Ces balises ont un **sens** : Google et les lecteurs d'écran s'en servent.",`<header>\n  <h1>Mon site</h1>\n  <nav><a href="#">Accueil</a></nav>\n</header>\n<footer>\n  <p>Contact</p>\n</footer>`),
+  Q("Quelle balise entoure le menu de navigation principal ?",`<nav>|<menu>|<header>|<links>`,"Pense à « navigation ».","Oui : `<nav>`."),
+  B("Crée un en-tête avec le titre **Mon site**, puis un pied de page avec le texte **Contact**.",`<header>|<h1>|Mon site|</h1>|</header>|<footer>|<p>|Contact|</p>|</footer>`,`<nav>|</nav>`,"`<header>` en premier, `<footer>` en dernier.")),
+ L("p7l3","Le contenu principal","main, section et article.",
+  I("Le contenu principal","`<main>` contient le contenu **principal** (un seul par page). Dedans, `<section>` regroupe un thème et `<article>` un contenu autonome (article de blog, fiche produit).",`<main>\n  <section>\n    <h2>Nos pizzas</h2>\n  </section>\n</main>`),
+  Q("Combien de balises `<main>` une page doit-elle avoir ?",`Une seule|Autant qu'on veut|Deux : une en haut, une en bas|Aucune`,"« Principal » ne s'emploie qu'une fois.","Oui : un seul `<main>` par page."),
+  B("Crée un `<main>` qui contient une section avec le sous-titre **Menu**.",`<main>|<section>|<h2>|Menu|</h2>|</section>|</main>`,`<article>|</article>`,"Du plus grand au plus petit : main, section, h2.")),
+ L("p7l4","Les contenus à part","aside et la page complète.",
+  I("Les contenus à part","`<aside>` contient une info **à côté** du contenu principal (astuce, publicité, liens liés). Une page bien structurée ressemble à : header, main, footer.",`<header>…</header>\n<main>…</main>\n<aside>…</aside>\n<footer>…</footer>`,false),
+  Q("Quelle balise convient pour une astuce placée sur le côté ?",`<aside>|<side>|<note>|<span>`,"« À côté » se dit « aside » en anglais.","Oui : `<aside>`."),
+  B("Assemble la structure d'une page : header, main, footer (tous vides).",`<header>|</header>|<main>|</main>|<footer>|</footer>`,`<aside>|</aside>`,"Du haut vers le bas de la page."))
+);
+
+/* ========== PARTIE 8 ========== */
+P("p8","Les tableaux","Lignes, cellules, en-têtes et fusions.",
+ L("p8l1","Ton premier tableau","table, tr et td.",
+  I("Ton premier tableau","`<table>` crée le tableau, `<tr>` une **ligne** (table row), `<td>` une **cellule** (table data).",`<table>\n  <tr>\n    <td>Pizza</td>\n    <td>10 €</td>\n  </tr>\n</table>`),
+  Q("Quelle balise représente une ligne de tableau ?",`<tr>|<td>|<row>|<th>`,"`tr` = « table row ».","Oui : `<tr>` = ligne, `<td>` = cellule."),
+  B("Crée un tableau d'une ligne : **Pizza** puis **10 €**.",`<table>|<tr>|<td>|Pizza|</td>|<td>|10 €|</td>|</tr>|</table>`,`<th>|</th>`,"Les `<td>` sont dans un `<tr>`, dans un `<table>`.")),
+ L("p8l2","Les en-têtes","th pour les titres de colonnes.",
+  I("Les en-têtes","`<th>` crée une cellule d'**en-tête** (texte en gras et centré). Elle remplace `<td>` sur la première ligne.",`<table>\n  <tr>\n    <th>Plat</th>\n    <th>Prix</th>\n  </tr>\n  <tr>\n    <td>Pizza</td>\n    <td>10 €</td>\n  </tr>\n</table>`),
+  Q("Quelle balise crée une cellule d'en-tête ?",`<th>|<td>|<head>|<hd>`,"`th` = « table header ».","Oui : `<th>`."),
+  B("Crée une ligne d'en-tête avec **Plat** et **Prix**.",`<table>|<tr>|<th>|Plat|</th>|<th>|Prix|</th>|</tr>|</table>`,`<td>|</td>`,"Utilise `<th>` à la place de `<td>`.")),
+ L("p8l3","Bien organiser","caption, thead et tbody.",
+  I("Bien organiser","`<caption>` donne un titre au tableau. `<thead>` regroupe l'en-tête et `<tbody>` le corps. Le code est plus clair et plus accessible.",`<table>\n  <caption>Menu</caption>\n  <thead>\n    <tr><th>Plat</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Pizza</td></tr>\n  </tbody>\n</table>`),
+  Q("Quelle balise donne un titre au tableau ?",`<caption>|<title>|<legend>|<h1>`,"Un mot anglais pour « légende ».","Oui : `<caption>`."),
+  B("Crée un tableau avec la légende **Menu** et un en-tête **Plat** dans un `<thead>`.",`<table>|<caption>|Menu|</caption>|<thead>|<tr>|<th>|Plat|</th>|</tr>|</thead>|</table>`,`<tfoot>|</tfoot>`,"Légende d'abord, puis le `<thead>`.")),
+ L("p8l4","Fusionner des cellules","colspan et rowspan.",
+  I("Fusionner des cellules","`colspan` étire une cellule sur plusieurs **colonnes**, `rowspan` sur plusieurs **lignes**.",`<table>\n  <tr>\n    <td colspan="2">Total</td>\n  </tr>\n  <tr>\n    <td>Pizza</td>\n    <td>10 €</td>\n  </tr>\n</table>`),
+  Q("Quel attribut étire une cellule sur 2 colonnes ?",`colspan="2"|rowspan="2"|cols="2"|merge="2"`,"« col » = colonne, « span » = étendre.","Oui : `colspan=\"2\"`."),
+  B("Crée une cellule **Total** qui s'étend sur 2 colonnes.",`<table>|<tr>|<td| colspan="2"|>|Total|</td>|</tr>|</table>`,` rowspan="2"`,"`colspan` va dans le `<td>` ouvrant."))
+);
+
+/* ========== PARTIE 9 ========== */
+P("p9","Les formulaires (1/2)","form, label, input, textarea et bouton.",
+ L("p9l1","La balise form","Le conteneur d'un formulaire.",
+  I("Le formulaire","`<form>` englobe tous les champs qu'une personne remplit. `<input>` crée un champ de saisie (balise orpheline).",`<form>\n  <input>\n</form>`),
+  Q("Quelle balise englobe un formulaire ?",`<form>|<input>|<field>|<fill>`,"C'est le mot anglais pour « formulaire ».","Oui : `<form>`."),
+  B("Crée un formulaire contenant un champ `<input>`.",`<form>|<input>|</form>`,`<label>`,"`<input>` n'a pas de balise fermante.")),
+ L("p9l2","Label et input","Relie une étiquette à son champ.",
+  I("Label et input","`<label>` est l'étiquette d'un champ. Avec `for`, elle est liée à l'`id` du champ : un clic sur le texte active le champ. **Le `for` du label = l'`id` de l'input.**",`<label for="nom">Ton nom</label>\n<input id="nom">`),
+  Q("Quel attribut du `<label>` le relie à un `<input>` ?",`for|id|name|link`,"Le label est « pour » un champ.","Oui : `for` du label = `id` de l'input."),
+  B("Crée un label **Ton nom** relié à un champ d'id **nom**.",`<label for="nom">|Ton nom|</label>|<input| id="nom"|>`,` for="nom"`,"Le `for` du label et l'`id` de l'input portent le même nom.")),
+ L("p9l3","Type, name, placeholder","Personnalise un champ.",
+  I("type, name, placeholder","`type=\"text\"` : champ de texte. `placeholder` : texte d'aide grisé. `name` : nom du champ quand le formulaire est envoyé.",`<input type="text" name="prenom" placeholder="Ton prénom">`),
+  Q("À quoi sert `placeholder` ?",`À afficher un texte d'aide grisé|À cacher le champ|À rendre le champ obligatoire|À changer la couleur`,"Il disparaît quand tu écris.","Oui : c'est un exemple affiché dans le champ vide."),
+  B("Crée un champ texte avec l'aide **Ton prénom**.",`<input| type="text"| placeholder="Ton prénom"|>`,` type="mail"`,"Les deux attributs sont dans le `<input>`.")),
+ L("p9l4","Message et envoi","textarea et bouton submit.",
+  I("Message et envoi","`<textarea>` est un grand champ de texte (plusieurs lignes). `<button type=\"submit\">` envoie le formulaire.",`<form>\n  <textarea></textarea>\n  <button type="submit">Envoyer</button>\n</form>`),
+  Q("Quel bouton envoie le formulaire ?",`<button type="submit">|<button type="send">|<input type="go">|<submit>`,"« Submit » veut dire envoyer.","Oui : `type=\"submit\"`."),
+  B("Crée un formulaire avec une zone de message et un bouton **Envoyer**.",`<form>|<textarea>|</textarea>|<button type="submit">|Envoyer|</button>|</form>`,`<input>`,"La zone de texte d'abord, le bouton ensuite."))
+);
+
+/* ========== PARTIE 10 ========== */
+P("p10","Les formulaires (2/2)","Types de champs, cases, radios, listes et champs obligatoires.",
+ L("p10l1","Les types d'input","email, password, number, date.",
+  I("Les types d'input","Le `type` change le champ : `email`, `password` (caractères cachés), `number`, `date`… Le téléphone adapte même son clavier !",`<input type="email">\n<input type="password">\n<input type="number">\n<input type="date">`),
+  Q("Quel `type` cache les caractères tapés ?",`password|secret|hidden-text|mask`,"Un mot de... passe.","Oui : `type=\"password\"`."),
+  B("Crée un champ pour un mot de passe.",`<input| type="password"|>`,` type="secret"| type="text"`,"Choisis le bon `type`.")),
+ L("p10l2","Cases à cocher","checkbox + label.",
+  I("Cases à cocher","`type=\"checkbox\"` crée une case. Associe-la à un `<label>` pour qu'un clic sur le texte la coche aussi.",`<input type="checkbox" id="cgu">\n<label for="cgu">J'accepte</label>`),
+  Q("Quel `type` crée une case à cocher ?",`checkbox|check|tick|square`,"« Check » + « box » (boîte).","Oui : `checkbox`."),
+  B("Crée une case d'id **cgu** avec le label **J'accepte**.",`<input| type="checkbox"| id="cgu"|>|<label for="cgu">|J'accepte|</label>`,` type="radio"`,"Le `for` du label vaut l'`id` de la case.")),
+ L("p10l3","Boutons radio","Un seul choix possible.",
+  I("Boutons radio","`type=\"radio\"` : on ne peut en choisir **qu'un seul**. Les boutons d'un même groupe partagent le même `name`.",`<input type="radio" name="taille" id="s">\n<label for="s">Petite</label>\n<input type="radio" name="taille" id="g">\n<label for="g">Grande</label>`),
+  Q("Qu'est-ce qui relie des boutons radio dans un même groupe ?",`Le même attribut name|Le même id|Le même placeholder|La même couleur`,"Un seul choix est possible dans le groupe.","Oui : le même `name`."),
+  B("Crée deux boutons radio du groupe **taille**.",`<input| type="radio"| name="taille"|>|<input| type="radio"| name="taille"|>`,` name="autre"`,"Les deux ont le même `name`.")),
+ L("p10l4","Liste déroulante","select et option.",
+  I("Liste déroulante","`<select>` crée un menu déroulant et chaque choix est une `<option>`.",`<select>\n  <option>Pizza</option>\n  <option>Pâtes</option>\n</select>`),
+  Q("Quelle balise représente un choix dans une liste déroulante ?",`<option>|<choice>|<li>|<item>`,"« Option » en français aussi.","Oui : `<option>`."),
+  B("Crée une liste déroulante avec **Pizza** et **Pâtes**.",`<select>|<option>|Pizza|</option>|<option>|Pâtes|</option>|</select>`,`<ul>|</ul>`,"Les `<option>` sont dans le `<select>`.")),
+ L("p10l5","Champs obligatoires","required, fieldset et legend.",
+  I("Obligatoire et groupes","`required` oblige à remplir le champ avant l'envoi. `<fieldset>` regroupe des champs et `<legend>` donne le titre du groupe.",`<fieldset>\n  <legend>Contact</legend>\n  <input type="email" required>\n</fieldset>`),
+  Q("Quel attribut rend un champ obligatoire ?",`required|mandatory|needed|must`,"Le mot anglais pour « requis ».","Oui : `required`."),
+  B("Crée un champ email obligatoire.",`<input| type="email"| required|>`,` disabled`,"`required` s'écrit sans valeur entre guillemets."))
+);
+
+/* ========== PARTIE 11 ========== */
+P("p11","Audio, vidéo et intégrations","audio, video, iframe et icône d'onglet.",
+ L("p11l1","L'audio","Un lecteur de son.",
+  I("L'audio","`<audio>` joue un son. L'attribut `controls` affiche les boutons lecture/pause.",`<audio controls src="son.mp3"></audio>`),
+  Q("Quel attribut affiche les boutons de lecture ?",`controls|buttons|play|show`,"Les « contrôles » du lecteur.","Oui : `controls`."),
+  B("Crée un lecteur audio avec son.mp3 et ses contrôles.",`<audio| src="son.mp3"| controls|>|</audio>`,` autoplay`,"`controls` s'écrit sans valeur.")),
+ L("p11l2","La vidéo","Intègre une vidéo.",
+  I("La vidéo","`<video>` fonctionne comme `<audio>` : `src`, `controls`, et `width` pour la taille. `poster` affiche une image avant la lecture.",`<video src="film.mp4" controls width="300"></video>`),
+  Q("Quelle balise intègre une vidéo ?",`<video>|<movie>|<film>|<media>`,"Le mot est le même en français.","Oui : `<video>`."),
+  B("Crée une vidéo film.mp4 avec contrôles.",`<video| src="film.mp4"| controls|>|</video>`,` loop`,"Comme pour l'audio.")),
+ L("p11l3","Intégrer avec iframe","YouTube, cartes et autres pages.",
+  I("Intégrer une page : iframe","`<iframe>` ouvre une fenêtre vers une autre page. C'est ainsi qu'on intègre une vidéo YouTube ou une carte Google Maps sur son site.",`<iframe src="https://www.youtube.com/embed/abc123"></iframe>`),
+  Q("Quelle balise intègre une vidéo YouTube dans ta page ?",`<iframe>|<embedtube>|<youtube>|<link>`,"Une « fenêtre » dans la page.","Oui : `<iframe>`."),
+  B("Intègre la page https://exemple.com/carte dans un iframe.",`<iframe| src="https://exemple.com/carte"|>|</iframe>`,` href="https://exemple.com/carte"`,"Utilise `src`, pas `href`.")),
+ L("p11l4","L'icône de l'onglet","link rel=icon (favicon).",
+  I("L'icône de l'onglet","Dans le `<head>`, `<link rel=\"icon\" href=\"logo.png\">` ajoute la petite icône (favicon) de l'onglet. `<link>` est aussi une balise orpheline.",`<head>\n  <title>Mon site</title>\n  <link rel="icon" href="logo.png">\n</head>`,false),
+  Q("Où place-t-on `<link rel=\"icon\">` ?",`Dans le <head>|Dans le <footer>|Dans un <p>|Après </html>`,"Les infos invisibles vont dans l'en-tête.","Oui : dans `<head>`."),
+  B("Dans un `<head>`, ajoute l'icône logo.png.",`<head>|<link rel="icon" href="logo.png">|</head>`,`<img src="logo.png">`,"`<link>` va dans le `<head>`."))
+);
+
+/* ========== PARTIE 12 ========== */
+P("p12","Accessibilité et SEO","Hiérarchie, liens clairs, meta description et aria.",
+ L("p12l1","Une bonne hiérarchie","Un seul h1, puis h2, h3.",
+  I("Une bonne hiérarchie","Un seul `<h1>` par page (le titre principal), puis des `<h2>` pour les parties, des `<h3>` pour les sous-parties. **Ne saute pas de niveau.**",`<h1>Pizzeria Luigi</h1>\n<h2>Nos pizzas</h2>\n<h3>Les classiques</h3>`),
+  Q("Combien de `<h1>` une page doit-elle avoir idéalement ?",`Un seul|Un par paragraphe|Aucun|Autant que de sections`,"Un seul grand titre.","Oui : un seul `<h1>`."),
+  B("Écris les titres dans l'ordre : **Luigi** (h1), **Pizzas** (h2), **Classiques** (h3).",`<h1>|Luigi|</h1>|<h2>|Pizzas|</h2>|<h3>|Classiques|</h3>`,`<h4>|</h4>`,"Du plus grand niveau au plus petit.")),
+ L("p12l2","Des liens clairs","Fini les « cliquez ici ».",
+  I("Des liens clairs","Évite « cliquez ici ». Un lien doit se comprendre **seul** : « Voir le menu du restaurant » est bien meilleur. Les lecteurs d'écran lisent la liste des liens.",`<a href="menu.html">Voir le menu du restaurant</a>`),
+  Q("Quel texte de lien est le meilleur ?",`Voir le menu du restaurant|Cliquez ici|Lien|Ici`,"Un lien doit être compréhensible sans le reste de la phrase.","Oui : il dit clairement où il mène."),
+  B("Crée un lien clair vers menu.html : **Voir le menu**.",`<a href="menu.html">|Voir le menu|</a>`,`Cliquez ici`,"Mets un texte qui décrit la destination.")),
+ L("p12l3","La description Google","meta description.",
+  I("La description Google","`<meta name=\"description\" content=\"…\">` dans le `<head>` : c'est le petit texte sous le titre dans les résultats Google. Fais court et clair (environ 150 caractères).",`<head>\n  <title>Pizzeria Luigi</title>\n  <meta name="description" content="Pizzas au feu de bois à Muret">\n</head>`,false),
+  Q("Où apparaît la meta description ?",`Dans les résultats des moteurs de recherche|Sur la page, en gros|Dans l'onglet|Dans le pied de page`,"Pense à Google.","Oui : sous le titre dans les résultats."),
+  B("Ajoute une description **Pizzas à Muret** dans le `<head>`.",`<head>|<meta| name="description"| content="Pizzas à Muret"|>|</head>`,` name="title"`,"`name` puis `content`.")),
+ L("p12l4","lang, viewport et aria","Langue, mobile et lecteurs d'écran.",
+  I("lang, viewport et aria-label","`lang=\"fr\"` sur `<html>` indique la langue. `<meta name=\"viewport\" ...>` adapte la page au mobile. `aria-label` donne un nom à un bouton qui n'a qu'une icône.",`<button aria-label="Fermer">X</button>`,false),
+  Q("Quel attribut donne un nom accessible à un bouton qui n'a qu'une icône ?",`aria-label|alt|name|hidden`,"Pense à « étiquette » pour les lecteurs d'écran.","Oui : `aria-label`."),
+  B("Crée un bouton **X** avec le nom accessible **Fermer**.",`<button| aria-label="Fermer"|>|X|</button>`,` alt="Fermer"`,"`aria-label` dans la balise ouvrante."))
+);
+
+/* ========== PARTIE 13 ========== */
+P("p13","HTML, CSS et JavaScript","Les trois langages du web et comment les relier.",
+ L("p13l1","Les trois couches","Structure, style, comportement.",
+  I("Les trois langages du web","**HTML** = la structure (le squelette). **CSS** = le style (couleurs, tailles, mise en page). **JavaScript** = le comportement (animations, clics). On les combine toujours.",`<style>\n  p { color: crimson; }\n</style>\n<p>Du HTML stylé en CSS</p>`),
+  Q("Quel langage s'occupe du **style** (couleurs, tailles) ?",`CSS|HTML|JavaScript|Python`,"Les feuilles de style en cascade.","Oui : CSS."),
+  B("Colore tous les paragraphes en rouge, puis écris un paragraphe **Bonjour**.",`<style>|p { color: red; }|</style>|<p>|Bonjour|</p>`,`<script>|<\/script>`,"Le CSS va dans `<style>`.")),
+ L("p13l2","Le style en ligne","L'attribut style.",
+  I("Le style en ligne","L'attribut `style` applique du CSS à **un seul** élément. Utile pour tester, mais à éviter pour tout un site.",`<p style="color: crimson;">Un paragraphe rouge</p>`),
+  Q("Quel attribut applique un style directement à un élément ?",`style|css|color|design`,"Le mot anglais pour « style ».","Oui : `style`."),
+  B("Écris un paragraphe **Bonjour** en rouge avec l'attribut style.",`<p| style="color: red;"|>|Bonjour|</p>`,` color="red"`,"Le CSS est dans `style=\"…\"`.")),
+ L("p13l3","La balise style","Du CSS pour toute la page.",
+  I("La balise style","`<style>` dans le `<head>` permet d'écrire du CSS pour **toute la page**. Un seul réglage change tous les éléments visés.",`<head>\n  <style>\n    h1 { color: purple; }\n  </style>\n</head>\n<body>\n  <h1>Salut</h1>\n</body>`),
+  Q("Où place-t-on généralement la balise `<style>` ?",`Dans le <head>|Dans le <footer>|Dans un <li>|Après </html>`,"Avec les réglages invisibles.","Oui : dans `<head>`."),
+  B("Mets le titre **Salut** en violet grâce à un `<style>` dans le head.",`<head>|<style>|h1 { color: purple; }|</style>|</head>|<body>|<h1>|Salut|</h1>|</body>`,`<script>`,"Le `<style>` est dans le `<head>`, le `<h1>` dans le `<body>`.")),
+ L("p13l4","Un fichier CSS séparé","link rel=stylesheet.",
+  I("Un fichier CSS séparé","Pour un vrai site, on met le CSS dans un fichier `style.css` et on le relie avec `<link rel=\"stylesheet\" href=\"style.css\">` dans le `<head>`.",`<head>\n  <link rel="stylesheet" href="style.css">\n</head>`,false),
+  Q("Quelle valeur de `rel` relie un fichier CSS ?",`stylesheet|style|css|design`,"Une « feuille de style ».","Oui : `rel=\"stylesheet\"`."),
+  B("Relie le fichier **style.css** dans le `<head>`.",`<head>|<link rel="stylesheet" href="style.css">|</head>`,`<style src="style.css">`,"Utilise `<link>`.")),
+ L("p13l5","Un peu de JavaScript","La balise script.",
+  I("Un peu de JavaScript","`<script>` ajoute du JavaScript. Pour un fichier externe : `<script src=\"app.js\"><\/script>`. On le place souvent **à la fin du body** pour que la page s'affiche d'abord.",`<body>\n  <h1>Salut</h1>\n  <script src="app.js"><\/script>\n</body>`,false),
+  Q("Quelle balise charge du JavaScript ?",`<script>|<js>|<code>|<javascript>`,"Un « script » en anglais.","Oui : `<script>`."),
+  B("Place un script app.js à la fin du body, après le titre **Salut**.",`<body>|<h1>|Salut|</h1>|<script src="app.js">|<\/script>|</body>`,`<style>`,"Le script vient après le contenu."))
+);
+
+/* ========== PARTIE 14 ========== */
+P("p14","Le projet final","Construis la page d'un restaurant de A à Z.",
+ L("p14l1","Le plan de la page","header, main, footer.",
+  I("Le plan de ta page","On construit une page de restaurant. On commence par le **plan** : un `<header>` avec le nom, un `<main>` avec le contenu, un `<footer>` avec les infos de contact.",`<header>\n  <h1>Pizzeria Luigi</h1>\n</header>\n<main>\n  Pizzas au feu de bois\n</main>\n<footer>\n  Muret\n</footer>`),
+  Q("Dans quelle balise place-t-on l'adresse et les horaires ?",`<footer>|<header>|<main>|<aside>`,"Les infos pratiques sont souvent en bas de page.","Oui : dans le pied de page `<footer>`."),
+  B("Assemble le plan : **Luigi** dans le header, **Pizzas** dans le main, **Muret** dans le footer.",`<header>|<h1>|Luigi|</h1>|</header>|<main>|Pizzas|</main>|<footer>|Muret|</footer>`,`<aside>`,"Header, main, footer : du haut vers le bas.")),
+ L("p14l2","Le menu","Un titre et une liste de plats.",
+  I("Le menu en liste","Un menu de restaurant, c'est un titre `<h2>` et une liste `<ul>` de plats. Tu mets en pratique la partie 4.",`<h2>Nos pizzas</h2>\n<ul>\n  <li>Margherita</li>\n  <li>Reine</li>\n</ul>`),
+  Q("Quelle balise utilise-t-on pour chaque plat d'une liste ?",`<li>|<td>|<dd>|<p>`,"Un élément de liste.","Oui : `<li>`."),
+  B("Crée le titre **Nos pizzas** et une liste avec **Margherita** et **Reine**.",`<h2>|Nos pizzas|</h2>|<ul>|<li>|Margherita|</li>|<li>|Reine|</li>|</ul>`,`<ol>`,"Un `<h2>` puis un `<ul>`.")),
+ L("p14l3","Photo et réservation","Une image et un lien qui appelle.",
+  I("Photo et bouton de réservation","Une belle image (`<img>` avec `alt`) et un lien vers la réservation ou le téléphone font vendre. Pense au `tel:` !",`<img src="images/pizza.jpg" alt="Pizza au feu de bois" width="240">\n<a href="tel:+33612345678">Réserver</a>`),
+  Q("Que doit TOUJOURS avoir une balise `<img>` pour être accessible ?",`Un attribut alt|Un attribut title|Une balise fermante|Un id`,"Il décrit l'image pour ceux qui ne la voient pas.","Oui : `alt`."),
+  B("Affiche pizza.jpg (alt **Pizza**), puis un lien **Réserver** vers tel:+33612345678.",`<img| src="pizza.jpg"| alt="Pizza"|>|<a href="tel:+33612345678">|Réserver|</a>`,`<a href="#">`,"L'image d'abord, le lien ensuite.")),
+ L("p14l4","Le formulaire de contact","label, input, bouton.",
+  I("Le formulaire de contact","Pour finir, un formulaire : un `label`, un `input` et un bouton `submit`. Utilise `required` pour les champs importants.",`<form>\n  <label for="mail">Email</label>\n  <input id="mail" type="email" required>\n  <button type="submit">Envoyer</button>\n</form>`),
+  Q("Lequel de ces codes est un champ email obligatoire ?",`<input type="email" required>|<input type="mail" must>|<email required>|<input email="required">`,"Un `type` et un attribut sans valeur.","Oui : `type=\"email\"` + `required`."),
+  B("Assemble le formulaire : label **Email**, champ email d'id **mail** obligatoire, bouton **Envoyer**.",`<form>|<label for="mail">|Email|</label>|<input| id="mail"| type="email"| required|>|<button type="submit">|Envoyer|</button>|</form>`,`<textarea>`,"Label, input, bouton : le tout dans le `<form>`.")),
+ L("p14l5","Les erreurs classiques","Les pièges de débutant.",
+  I("Les erreurs de débutant","1) Oublier de fermer une balise. 2) Oublier les guillemets d'un attribut. 3) Mal imbriquer. 4) Oublier `alt`. 5) Mettre du contenu visible dans le `<head>`. Bon réflexe : indente ton code et teste souvent.",`<\!-- Mauvais -->\n<p><strong>Salut</p></strong>\n<\!-- Bon -->\n<p><strong>Salut</strong></p>`,false),
+  Q("Quelle est l'erreur dans `<img src=\"a.jpg\">` ?",`Il manque l'attribut alt|Il manque </img>|src est interdit|Les guillemets sont faux`,"Pense à l'accessibilité.","Oui : il faut `alt`."),
+  Q("Quel code est correct ?",`<a href="menu.html">Menu</a>|<a href=menu.html>Menu</a>|<a href="menu.html">Menu</b>|<a href="menu.html"Menu</a>`,"Regarde les guillemets et la fermeture.","Oui : guillemets et balise fermante corrects."))
+);
+
+/* ========== VOCABULAIRE : parties 1 à 7 ========== */
+W("l1",
+ `<h1>|Titre principal de la page (le plus grand).|<h1>Mon titre</h1>|On ouvre <h1>, on écrit le texte, puis on ferme </h1>.`,
+ `balise ouvrante / fermante|La plupart des balises vont par deux. La fermante a un / devant.|<p>Texte</p>|Ordre : ouvrante → contenu → fermante.`);
+W("l2",
+ `<h2> à <h6>|Sous-titres, de plus en plus petits.|<h2>Sous-titre</h2>|Descends d'un niveau à la fois : h1, h2, h3…`,
+ `<p>|Un paragraphe de texte.|<p>Mon texte</p>|Le texte se met entre <p> et </p>.`);
+W("l3",
+ `<button>|Un bouton cliquable.|<button>Commander</button>|Le texte visible est entre les deux balises.`);
+W("l4",
+ `<a>|Un lien vers une autre page.|<a href="https://exemple.com">Mon site</a>|L'adresse va dans href, dans la balise ouvrante.`,
+ `href|Attribut : l'adresse de destination du lien.|href="menu.html"|Format : nom="valeur", avec des guillemets.`);
+W("l5",
+ `<ul>|Liste à puces.|<ul>\n  <li>Pizza</li>\n</ul>|Un <ul> contient des <li>, jamais du texte seul.`,
+ `<li>|Un élément de liste.|<li>Pâtes</li>|Toujours dans un <ul> ou un <ol>.`);
+
+W("p2l1",
+ `<!DOCTYPE html>|Dit au navigateur que la page est du HTML moderne.|<!DOCTYPE html>|Toujours la toute première ligne.`,
+ `<html>|Englobe toute la page.|<html lang="fr">\n  …\n</html>|Il contient <head> puis <body>.`);
+W("p2l2",
+ `<head>|Infos invisibles sur la page.|<head>\n  <title>Mon site</title>\n</head>|Placé avant le <body>.`,
+ `<body>|Tout ce que le visiteur voit.|<body>\n  <h1>Salut</h1>\n</body>|Placé après le <head>.`,
+ `<title>|Titre affiché dans l'onglet du navigateur.|<title>Mon site</title>|Va dans le <head>.`);
+W("p2l3",
+ `<meta charset="UTF-8">|Permet d'afficher correctement les accents.|<meta charset="UTF-8">|Balise orpheline, dans le <head>, avant le <title>.`);
+W("p2l4",
+ `<\!-- … -->|Commentaire : une note invisible pour le visiteur.|<\!-- Titre principal -->|Commence par <\!-- et finit par -->.`);
+
+W("p3l1",
+ `<strong>|Texte important (gras).|<p>Très <strong>important</strong></p>|`,
+ `<em>|Texte accentué (italique).|<p>Un <em>peu</em> plus doux</p>|`);
+W("p3l2",
+ `<br>|Retour à la ligne dans un paragraphe.|<p>Ligne 1<br>Ligne 2</p>|Balise orpheline : pas de </br>.`,
+ `<hr>|Ligne horizontale de séparation.|<p>Haut</p>\n<hr>\n<p>Bas</p>|Balise orpheline aussi.`);
+W("p3l3",
+ `<blockquote>|Citation en bloc.|<blockquote>Fais-le maintenant.</blockquote>|`,
+ `<q>|Courte citation dans une phrase.|<p>Il dit <q>Courage</q></p>|`,
+ `<cite>|Source d'une œuvre ou d'une citation.|<cite>Le Petit Prince</cite>|`);
+W("p3l4",
+ `<mark>|Surligne un texte.|<mark>-20 %</mark>|`,
+ `<sub> et <sup>|Indice (H₂O) et exposant (m²).|H<sub>2</sub>O  20 m<sup>2</sup>|`,
+ `<small>|Texte en petit (mentions légales).|<small>Voir conditions</small>|`);
+W("p3l5",
+ `&copy;  &lt;  &gt;  &amp;|Entités : affichent © < > et &.|<p>&copy; 2026</p>|Une entité commence par & et finit par ;.`);
+
+W("p4l1",
+ `<ol>|Liste numérotée.|<ol>\n  <li>Mélanger</li>\n  <li>Cuire</li>\n</ol>|Comme <ul> : des <li> dedans.`);
+W("p4l2",
+ `imbrication|Mettre une balise dans une autre.|<p>Bonjour <strong>toi</strong></p>|La dernière ouverte est la première fermée.`);
+W("p4l3",
+ `sous-liste|Une liste dans une liste.|<ul>\n  <li>Boissons\n    <ul>\n      <li>Thé</li>\n    </ul>\n  </li>\n</ul>|Le <ul> intérieur va DANS le <li>.`);
+W("p4l4",
+ `<dl>, <dt>, <dd>|Liste de définitions : terme (dt) et description (dd).|<dl>\n  <dt>HTML</dt>\n  <dd>Squelette du web</dd>\n</dl>|Ordre : <dt> puis <dd>, dans le <dl>.`);
+
+W("p5l1",
+ `attribut|Une info ajoutée à une balise.|<a href="#" title="Accueil">Maison</a>|Dans la balise ouvrante : nom="valeur".`,
+ `title|Infobulle au survol.|title="Accueil"|`);
+W("p5l2",
+ `target="_blank"|Ouvre le lien dans un nouvel onglet.|<a href="https://exemple.com" target="_blank">Ouvrir</a>|`);
+W("p5l3",
+ `href="page.html"|Lien vers une autre page de ton site.|<a href="contact.html">Contact</a>|Juste le nom du fichier.`,
+ `id + #|Lien vers un endroit précis de la page.|<a href="#menu">Menu</a>\n<h2 id="menu">Notre menu</h2>|L'id s'écrit sans #, le lien avec #.`);
+W("p5l4",
+ `mailto: et tel:|Ouvre un mail / lance un appel.|<a href="mailto:a@b.fr">Écris-moi</a>\n<a href="tel:+33612345678">Appelle</a>|`);
+W("p5l5",
+ `id|Nom unique d'un élément (un seul par page).|<p id="intro">Bonjour</p>|`,
+ `class|Catégorie réutilisable.|<p class="texte">Bonjour</p>|`);
+
+W("p6l1",
+ `<img>|Affiche une image.|<img src="chat.jpg" alt="Un chat">|Balise orpheline. src = le fichier, alt = la description.`);
+W("p6l2",
+ `alt|Description de l'image (accessibilité et SEO).|alt="Logo du restaurant"|À remplir toujours.`);
+W("p6l3",
+ `width et height|Largeur et hauteur en pixels.|<img src="a.jpg" alt="A" width="200">|`);
+W("p6l4",
+ `chemin (src)|Où se trouve le fichier.|src="images/pizza.jpg"|dossier / fichier.`);
+W("p6l5",
+ `<figure>, <figcaption>|Image + légende.|<figure>\n  <img src="mer.jpg" alt="Mer">\n  <figcaption>La mer</figcaption>\n</figure>|La légende vient après l'image, dans le <figure>.`);
+
+W("p7l1",
+ `<div>|Boîte en bloc (toute la largeur).|<div>\n  <p>Texte</p>\n</div>|`,
+ `<span>|Boîte en ligne, dans un texte.|<p>Prix : <span>12 €</span></p>|`);
+W("p7l2",
+ `<header>, <nav>, <footer>|En-tête, menu de navigation, pied de page.|<header>…</header>\n<footer>…</footer>|Header en haut, footer en bas.`);
+W("p7l3",
+ `<main>, <section>, <article>|Contenu principal, thème, contenu autonome.|<main>\n  <section>\n    <h2>Menu</h2>\n  </section>\n</main>|Un seul <main> par page.`);
+W("p7l4",
+ `<aside>|Info placée sur le côté.|<aside>Astuce</aside>|Structure type : header → main → footer.`);
+
+/* ========== VOCABULAIRE : parties 8 à 14 ========== */
+W("p8l1",
+ `<table>, <tr>, <td>|Tableau, ligne, cellule.|<table>\n  <tr>\n    <td>Pizza</td>\n    <td>10 €</td>\n  </tr>\n</table>|Ordre : table > tr > td.`);
+W("p8l2",
+ `<th>|Cellule d'en-tête (titre de colonne).|<tr>\n  <th>Plat</th>\n  <th>Prix</th>\n</tr>|Remplace <td> sur la ligne de titres.`);
+W("p8l3",
+ `<caption>, <thead>, <tbody>|Titre du tableau, en-tête, corps.|<table>\n  <caption>Menu</caption>\n  <thead>…</thead>\n  <tbody>…</tbody>\n</table>|caption en premier, puis thead, puis tbody.`);
+W("p8l4",
+ `colspan et rowspan|Fusionne des colonnes / des lignes.|<td colspan="2">Total</td>|Va dans le <td> ouvrant.`);
+
+W("p9l1",
+ `<form>|Englobe un formulaire.|<form>\n  <input>\n</form>|`,
+ `<input>|Champ de saisie.|<input>|Balise orpheline.`);
+W("p9l2",
+ `<label for>|Étiquette liée à un champ.|<label for="nom">Nom</label>\n<input id="nom">|Le for du label = l'id de l'input.`);
+W("p9l3",
+ `type, name, placeholder|Type de champ, nom à l'envoi, texte d'aide.|<input type="text" name="prenom" placeholder="Ton prénom">|`);
+W("p9l4",
+ `<textarea>|Zone de texte sur plusieurs lignes.|<textarea></textarea>|`,
+ `<button type="submit">|Bouton qui envoie le formulaire.|<button type="submit">Envoyer</button>|À mettre dans le <form>.`);
+
+W("p10l1",
+ `type="email" (ou password, number, date)|Change le champ et le clavier du téléphone.|<input type="password">|`);
+W("p10l2",
+ `type="checkbox"|Case à cocher.|<input type="checkbox" id="cgu">\n<label for="cgu">OK</label>|Relie-la à un label.`);
+W("p10l3",
+ `type="radio"|Un seul choix dans un groupe.|<input type="radio" name="taille">|Même name = même groupe.`);
+W("p10l4",
+ `<select>, <option>|Liste déroulante et ses choix.|<select>\n  <option>Pizza</option>\n</select>|Les <option> sont DANS le <select>.`);
+W("p10l5",
+ `required|Rend le champ obligatoire.|<input type="email" required>|S'écrit sans valeur.`,
+ `<fieldset>, <legend>|Groupe de champs et son titre.|<fieldset>\n  <legend>Contact</legend>\n  …\n</fieldset>|Le <legend> vient en premier.`);
+
+W("p11l1",
+ `<audio controls>|Lecteur de son avec boutons.|<audio src="son.mp3" controls></audio>|`);
+W("p11l2",
+ `<video>|Lecteur vidéo.|<video src="film.mp4" controls width="300"></video>|`);
+W("p11l3",
+ `<iframe>|Fenêtre vers une autre page (YouTube, carte…).|<iframe src="https://exemple.com"></iframe>|src, pas href.`);
+W("p11l4",
+ `<link rel="icon">|Icône de l'onglet.|<link rel="icon" href="logo.png">|Dans le <head>.`);
+
+W("p12l1",
+ `hiérarchie des titres|Un seul h1, puis h2, puis h3.|<h1>…</h1>\n<h2>…</h2>\n<h3>…</h3>|Ne saute pas de niveau.`);
+W("p12l2",
+ `lien clair|Un texte de lien qui se comprend seul.|<a href="menu.html">Voir le menu</a>|Évite « cliquez ici ».`);
+W("p12l3",
+ `meta description|Texte sous le titre dans Google.|<meta name="description" content="Pizzas à Muret">|Dans le <head>.`);
+W("p12l4",
+ `lang et aria-label|Langue de la page ; nom accessible d'un bouton.|<html lang="fr">\n<button aria-label="Fermer">X</button>|`);
+
+W("p13l1",
+ `HTML, CSS, JavaScript|Structure, style, comportement.|<style>\n  p { color: red; }\n</style>|`);
+W("p13l2",
+ `style="…"|CSS sur un seul élément.|<p style="color: red;">Salut</p>|`);
+W("p13l3",
+ `<style>|CSS pour toute la page.|<head>\n  <style>\n    h1 { color: purple; }\n  </style>\n</head>|Dans le <head>.`);
+W("p13l4",
+ `<link rel="stylesheet">|Relie un fichier CSS.|<link rel="stylesheet" href="style.css">|Dans le <head>.`);
+W("p13l5",
+ `<script>|Ajoute du JavaScript.|<script src="app.js"><\/script>|À la fin du <body>.`);
+
+W("p14l1",
+ `plan de page|Header, puis main, puis footer.|<header>…</header>\n<main>…</main>\n<footer>…</footer>|`);
+W("p14l2",
+ `menu en liste|Un titre et une liste de plats.|<h2>Nos pizzas</h2>\n<ul>\n  <li>Reine</li>\n</ul>|`);
+W("p14l3",
+ `photo + lien d'appel|Image avec alt, puis lien tel:.|<img src="pizza.jpg" alt="Pizza">\n<a href="tel:+33612345678">Réserver</a>|`);
+W("p14l4",
+ `formulaire de contact|Label, input et bouton dans un form.|<form>\n  <label for="mail">Email</label>\n  <input id="mail" type="email" required>\n  <button type="submit">Envoyer</button>\n</form>|`);
+W("p14l5",
+ `erreurs classiques|Balise non fermée, guillemets oubliés, mauvaise imbrication, alt oublié.|<p><strong>Salut</strong></p>|Ferme dans l'ordre inverse de l'ouverture.`);
+
+
+/* ===== FIN DES DONNÉES ===== */
+
+const BOTS = [{n:'Lina',c:480},{n:'Yanis',c:350},{n:'Sofia',c:260},{n:'Amine',c:190},{n:'Chloé',c:120},{n:'Hugo',c:60}];
+
+/* ---------- Outils ---------- */
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt = s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+const isTag = t=>/^<.*>$/.test(t);
+function hl(code){
+  return esc(code)
+    .replace(/&lt;!--[\s\S]*?--&gt;/g,m=>'<span class="c-com">'+m+'</span>')
+    .replace(/&lt;!DOCTYPE[^&]*&gt;/gi,m=>'<span class="c-tag">'+m+'</span>')
+    .replace(/&lt;(\/?)([a-zA-Z][a-zA-Z0-9]*)([^&]*?)&gt;/g,(m,sl,tag,attrs)=>{
+      attrs=attrs.replace(/([a-zA-Z-]+)=("[^"]*")/g,'<span class="c-attr">$1</span>=<span class="c-str">$2</span>');
+      return '<span class="c-tag">&lt;'+sl+tag+'</span>'+attrs+'<span class="c-tag">&gt;</span>';
+    });
+}
+const BOOL=/^\s*(required|disabled|checked|controls|autoplay|loop|muted|selected|readonly|autofocus|multiple)\s*$/;
+/* colore un bloc : balise complète, morceau de balise (<img  src="x"  >), attribut seul ou texte */
+function tokHtml(t){
+  if(isTag(t)) return hl(t);
+  if(BOOL.test(t)) return '<span class="c-attr">'+esc(t)+'</span>';
+  if(/^\s*(<\/?[a-zA-Z]|[a-zA-Z-]+="|\/?>\s*$)/.test(t)){
+    return esc(t)
+      .replace(/([a-zA-Z-]+)=("[^"]*")/g,'<span class="c-attr">$1</span>=<span class="c-str">$2</span>')
+      .replace(/&lt;(\/?[a-zA-Z][a-zA-Z0-9]*)/g,'<span class="c-tag">&lt;$1</span>')
+      .replace(/(\/?)&gt;/g,'<span class="c-tag">$1&gt;</span>');
+  }
+  return '<span class="c-txt">'+esc(t)+'</span>';
+}
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dayDiff(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);}
+
+const ICON = {
+  coin:'<svg viewBox="0 0 32 32" width="34" height="34"><circle cx="16" cy="16" r="15" fill="#f5b942"/><circle cx="16" cy="16" r="11.5" fill="#ffd66b"/><text x="16" y="20.5" text-anchor="middle" font-family="monospace" font-weight="700" font-size="11" fill="#c98a12">&lt;/&gt;</text></svg>',
+  coinS:'<svg viewBox="0 0 32 32" width="22" height="22"><circle cx="16" cy="16" r="15" fill="#f5b942"/><circle cx="16" cy="16" r="10" fill="#ffd66b"/></svg>',
+  key:'<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#c9cbe8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>',
+  flame:'<svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-4-1-7 2-10.5z" fill="var(--flame)"/><path d="M12 21a3 3 0 0 0 3-3c0-2-3-3.5-3-6-.8 2.2-3 3.5-3 6a3 3 0 0 0 3 3z" fill="#fff" fill-opacity=".75"/></svg>',
+  check:'<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" width="42" height="42" fill="currentColor"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="16" r="1.6" fill="#4b4d82"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M13.5 2 4 14h7l-1 8 9.5-12h-7z"/></svg>'
+};
+
+/* ---------- État (sauvegardé dans le navigateur) ---------- */
+const KEY='html-quest-v1';
+const newState=()=>({coins:0,keys:0,streak:0,lastDay:null,done:{},boss:{},diploma:false,creations:[],draft:null,name:'Souhail',sound:true});
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+let S=Object.assign(newState(),load());
+if(S.lastDay && dayDiff(S.lastDay,today())>1) S.streak=0;
+let tab='learn', ses=null;
+
+function touchStreak(){
+  const t=today(); if(S.lastDay===t) return S.streak;
+  S.streak = (S.lastDay && dayDiff(S.lastDay,t)===1) ? S.streak+1 : 1;
+  S.lastDay=t; return S.streak;
+}
+
+/* ---------- Sons (WebAudio, sans fichier) ---------- */
+let ac;
+function tone(f,d=.12,t='sine',at=0,v=.06){
+  if(!S.sound) return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+at;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.start(s);o.stop(s+d+.02);}catch(e){}
+}
+const sfx={
+  ok(){tone(660,.12,'triangle');tone(880,.18,'triangle',.1);},
+  no(){tone(200,.22,'sawtooth',0,.04);},
+  win(){[523,659,784,1046].forEach((f,i)=>tone(f,.2,'triangle',i*.11));},
+  tap(){tone(520,.05,'sine',0,.03);}
+};
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
+
+/* ---------- Petits composants ---------- */
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200);}
+function floatText(h){const d=document.createElement('div');d.className='float';d.innerHTML=h;document.body.appendChild(d);setTimeout(()=>d.remove(),950);}
+function ask(title,text,okLabel,cb){
+  const m=$('#modal');
+  m.innerHTML='<div class="shbg" data-act="mclose"></div><div class="mcard"><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p><div class="btns"><button class="btn primary" data-act="mclose">Annuler</button><button class="btn danger" id="mok">'+esc(okLabel)+'</button></div></div>';
+  m.classList.add('open');
+  $('#mok').onclick=()=>{m.classList.remove('open');cb();};
+}
+function confetti(){
+  const c=$('#confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#b399ea','#ffd37a','#8be9a8','#ff8fb8','#6ec6ff'];
+  const P=Array.from({length:90},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:5+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*cols.length|0]}));
+  let f=0;
+  (function loop(){
+    x.clearRect(0,0,c.width,c.height);
+    P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore();});
+    if(++f<150) requestAnimationFrame(loop); else x.clearRect(0,0,c.width,c.height);
+  })();
+}
+const PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="180" viewBox="0 0 300 180"><rect width="300" height="180" fill="#dcd3f5"/><circle cx="220" cy="55" r="22" fill="#fff"/><path d="M0 180 90 80 160 150 215 100 300 180z" fill="#8f73d8"/></svg>');
+const DOC=code=>{
+  code=code.replace(/(<img\b[^>]*?\ssrc=")[^"]*(")/gi,(m,a,b)=>a+PH+b).replace(/<iframe\b[^>]*>\s*<\/iframe>/gi,'<div class="fr">▶ Contenu intégré (iframe)</div>');
+  return '<!doctype html><meta charset="utf-8"><base target="_blank"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;padding:16px;color:#1a1a2e;background:#fff;line-height:1.45}button{font:inherit;padding:10px 16px;border-radius:10px;border:0;background:#6d4fd6;color:#fff;font-weight:600}a{color:#6d4fd6}img{max-width:100%;height:auto}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:6px 10px}th{background:#f0ecff}input,select,textarea{font:inherit;padding:8px;margin:4px 0;border:1px solid #bbb;border-radius:8px}blockquote{border-left:4px solid #6d4fd6;margin:8px 0;padding-left:12px}header,nav,main,section,article,aside,footer{display:block;border:1px dashed #b8a8ee;padding:8px;margin:6px 0;border-radius:8px}.fr{background:#eee;border:2px dashed #aaa;border-radius:10px;padding:24px;text-align:center;color:#666}</style>'+code;
+};
+
+const browser=id=>'<div class="browser"><div class="bbar"><i></i><i></i><i></i><span>mon-site.html</span></div><iframe id="'+id+'" sandbox title="Aperçu"></iframe></div>';
+
+/* ---------- En-tête ---------- */
+function renderHeader(){
+  $('#top').innerHTML='<div class="pill">'+ICON.coin+'<span id="st-c">0</span></div><div class="pill">'+ICON.key+'<span id="st-k">0</span></div><div class="pill" id="st-sw">'+ICON.flame+'<span id="st-s">0</span></div>';
+  renderStats();
+}
+function renderStats(){
+  $('#st-c').textContent=S.coins;$('#st-k').textContent=S.keys;$('#st-s').textContent=S.streak;
+  $('#st-sw').classList.toggle('hot',S.streak>=3);
+}
+
+/* ---------- Navigation ---------- */
+function go(t){
+  tab=t;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  scrollTo(0,0); render();
+}
+function render(){
+  const v=$('#view');
+  if(tab==='learn'){
+    v.innerHTML=viewLearn(); drawPath(true);
+    const n=LESSONS.filter(l=>S.done[l.id]).length+PARTS.filter(p=>S.boss[p.id]).length+(S.diploma?1:0);
+    $('#recap').innerHTML='<div class="recap"><div class="orbs"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div><span>'+Math.round(n/TOTAL_NODES*100)+' %</span></div>';
+  } else {
+    $('#recap').innerHTML='';
+    v.innerHTML = tab==='practice'?viewPractice() : tab==='vocab'?viewVocab() : tab==='create'?viewCreate() : tab==='rank'?viewRank() : viewProfile();
+    if(tab==='vocab') renderVocab();
+    if(tab==='create') updatePreview();
+  }
+}
+
+
+/* ---------- Écran Apprendre ---------- */
+const LESSONS = PARTS.flatMap(p=>p.lessons);
+const TOTAL_NODES = LESSONS.length + PARTS.length + 1;
+
+function curPartIdx(){const k=PARTS.findIndex(p=>!S.boss[p.id]);return k<0?PARTS.length-1:k;}
+function nodeList(){
+  const items=[];let cur=false;
+  const stat=done=>done?'done':(cur?'locked':(cur=true,'current'));
+  PARTS.forEach((p,pi)=>{
+    p.lessons.forEach(l=>items.push({type:'lesson',i:LESSONS.indexOf(l),pi,status:stat(!!S.done[l.id])}));
+    items.push({type:'boss',pi,status:stat(!!S.boss[p.id])});
+  });
+  items.push({type:'diploma',status:S.diploma?'done':(cur?'locked':'current')});
+  return items;
+}
+function viewLearn(){
+  const pi=curPartIdx(), p=PARTS[pi];
+  const n=p.lessons.filter(l=>S.done[l.id]).length+(S.boss[p.id]?1:0), tot=p.lessons.length+1;
+  const pct=Math.max(4,Math.round(n/tot*100));
+  return '<div class="module"><div class="m-sub">'+esc(CONFIG.track)+'</div><h1>'+(pi+1)+'. '+esc(p.title)+'</h1><div class="pbar"><i style="width:'+pct+'%"></i></div></div><div class="path" id="path"></div>';
+}
+function drawPath(scroll){
+  const box=$('#path'); if(!box) return;
+  const W=box.clientWidth, ROW=150, N=46, R=38, BAN=84, xs=[.5,.78,.5,.22];
+  const items=nodeList(), pts=[], bans=[];
+  let y=0,k=0;
+  PARTS.forEach((p,pi)=>{
+    bans.push({y,pi}); y+=BAN+16;
+    for(let j=0;j<p.lessons.length+1;j++){pts.push({x:Math.round(W*xs[k++%4]),y:y+N});y+=ROW;}
+  });
+  pts.push({x:Math.round(W*xs[k%4]),y:y+N}); y+=ROW;
+  box.style.height=y+'px';
+  const mid=Math.round(W*.5);
+  let svg='';
+  for(let i=0;i<pts.length-1;i++){
+    const a=pts[i],b=pts[i+1],dir=Math.sign(b.x-a.x);
+    const r=Math.max(6,Math.min(R,Math.abs(b.x-a.x)-N));
+    let d;
+    if(a.x===mid) d='M'+(a.x+dir*N)+' '+a.y+' H'+(b.x-dir*r)+' Q'+b.x+' '+a.y+' '+b.x+' '+(a.y+r)+' V'+(b.y-N);
+    else d='M'+a.x+' '+(a.y+N)+' V'+(b.y-r)+' Q'+a.x+' '+b.y+' '+(a.x+dir*r)+' '+b.y+' H'+(b.x-dir*N);
+    svg+='<path d="'+d+'" class="seg '+(items[i].status==='done'?'on':'')+'"/>';
+  }
+  let html='<svg width="'+W+'" height="'+y+'">'+svg+'</svg>';
+  bans.forEach(b=>{
+    const p=PARTS[b.pi], done=!!S.boss[p.id], first=items.find(it=>it.pi===b.pi), locked=first.status==='locked';
+    html+='<div class="banner'+(done?' done':locked?' locked':'')+'" style="top:'+b.y+'px"><div class="bn">PARTIE '+(b.pi+1)+(done?' · TERMINÉE ✓':'')+'</div><div class="bt">'+esc(p.title)+'</div></div>';
+  });
+  items.forEach((it,n)=>{
+    const p=pts[n], boss=it.type==='boss', dip=it.type==='diploma';
+    const icon=it.status==='done'?ICON.check:it.status==='locked'?ICON.lock:(dip?'🎓':boss?'👾':ICON.bolt);
+    const label=dip?'Diplôme':boss?'Boss de la partie '+(it.pi+1):LESSONS[it.i].title;
+    const bub=it.status==='current'?'<div class="bubble">'+(dip?'DIPLÔME':boss?'BOSS !':'COMMENCER')+'</div>':'';
+    html+='<div class="nwrap" style="left:'+(p.x-N)+'px;top:'+(p.y-N)+'px">'+bub+'<button class="node '+it.status+(boss?' boss':'')+((boss||dip)?' chest':'')+'" data-act="node" data-n="'+n+'" aria-label="'+esc(label)+'">'+icon+'</button></div>';
+  });
+  box.innerHTML=html;
+  if(scroll){const c=box.querySelector('.node.current'); if(c) requestAnimationFrame(()=>c.scrollIntoView({block:'center'}));}
+}
+function openSheet(n){
+  const it=nodeList()[n]; let h;
+  if(it.type==='lesson'){
+    const l=LESSONS[it.i], p=PARTS[it.pi], done=!!S.done[l.id], j=p.lessons.indexOf(l)+1;
+    const rw=done?'Révision : pas de pièces cette fois.':'+'+CONFIG.coinsPerLesson+' pièces · 🔑 si tu fais un sans-faute';
+    h='<div class="k">Partie '+(it.pi+1)+' · Leçon '+j+'/'+p.lessons.length+' · '+l.steps.length+' étapes</div><h3>'+esc(l.title)+'</h3><p>'+esc(l.desc)+'</p><div class="rw">'+rw+'</div><button class="btn primary" data-act="startLesson" data-i="'+it.i+'">'+(done?'Réviser':'Commencer')+'</button>';
+  } else {
+    const p=PARTS[it.pi], c=CONFIG.partBoss, done=!!S.boss[p.id];
+    const rw=done?'Déjà vaincu : pas de récompense cette fois.':'+'+c.coins+' pièces · 🔑 +'+c.keys+' · +'+c.perfectBonus+' pièces si sans-faute';
+    h='<div class="k">Partie '+(it.pi+1)+' · Boss de révision</div><h3>👾 '+esc(p.title)+'</h3><p>'+c.steps+' questions piochées dans tout ce que tu as appris depuis le début. Tu as '+c.lives+' vies.</p><div class="rw">'+rw+'</div><button class="btn primary" data-act="startBoss" data-pi="'+it.pi+'">'+(done?'Rejouer':'Affronter')+'</button>';
+  }
+  $('#sheet').innerHTML='<div class="shbg" data-act="sclose"></div><div class="shcard">'+h+'</div>';
+  $('#sheet').classList.add('open');
+}
+function say(title,text){
+  const m=$('#modal');
+  m.innerHTML='<div class="shbg" data-act="mclose"></div><div class="mcard"><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p><div class="btns"><button class="btn primary" data-act="mclose">Super !</button></div></div>';
+  m.classList.add('open');
+}
+function claimDiploma(){
+  const d=CONFIG.diploma;
+  S.diploma=true;S.coins+=d.coins;S.keys+=d.keys;save();renderStats();
+  sfx.win();vib([30,40,60,40,80]);confetti();setTimeout(confetti,700);
+  say('Diplôme obtenu 🎓','Tu as terminé tout le cursus HTML ! +'+d.coins+' pièces et +'+d.keys+' clés. Maintenant, construis de vrais sites.');
+  render();
+}
+
+/* ---------- Pratique / Classement / Profil ---------- */
+function viewPractice(){
+  const any=LESSONS.some(l=>S.done[l.id]);
+  const lock=any?'':'<p style="margin-top:-6px;color:#ffd37a">Termine une leçon pour débloquer.</p>';
+  return '<div class="h2">Pratique</div><p class="sub">Rejoue des questions des leçons déjà terminées pour gagner des pièces.</p>'
+   +'<div class="pcard"><h3>⚡ Défi rapide</h3><p>'+CONFIG.quick.steps+' questions · +'+CONFIG.quick.coins+' pièces · gratuit</p>'+lock+'<button class="btn primary" data-act="challenge" data-k="quick">Lancer</button></div>'
+   +'<div class="pcard"><h3>🏁 Défi marathon</h3><p>'+CONFIG.marathon.steps+' questions · +'+CONFIG.marathon.coins+' pièces · coûte '+CONFIG.marathon.keyCost+' 🔑</p>'+lock+'<button class="btn primary" data-act="challenge" data-k="marathon">Lancer</button></div>';
+}
+function viewRank(){
+  const all=BOTS.concat([{n:S.name||'Joueur',c:S.coins,me:true}]).sort((a,b)=>b.c-a.c);
+  const medal=['🥇','🥈','🥉'];
+  return '<div class="h2">Classement</div><p class="sub">Plus tu as de pièces, plus tu montes.</p>'
+   + all.map((p,i)=>'<div class="rank '+(p.me?'me':'')+'"><div class="n">'+(medal[i]||(i+1))+'</div><div class="nm">'+esc(p.n)+'</div><div class="sc">'+ICON.coinS+p.c+'</div></div>').join('')
+   +'<div class="note">Classement local : les autres joueurs sont fictifs.</div>';
+}
+function viewProfile(){
+  const n=LESSONS.filter(l=>S.done[l.id]).length, nb=PARTS.filter(p=>S.boss[p.id]).length;
+  return '<div class="avatar">'+esc((S.name||'J').charAt(0).toUpperCase())+'</div><input id="nm" class="nameinp" maxlength="16" value="'+esc(S.name)+'" aria-label="Ton prénom">'
+   +'<div class="stats"><div class="stat"><span>Leçons</span><b>'+n+'/'+LESSONS.length+'</b></div><div class="stat"><span>Boss vaincus</span><b>'+nb+'/'+PARTS.length+'</b></div><div class="stat"><span>Pièces</span><b>'+S.coins+'</b></div><div class="stat"><span>Clés</span><b>'+S.keys+'</b></div><div class="stat"><span>Série (jours)</span><b>'+S.streak+'</b></div><div class="stat"><span>Diplôme</span><b>'+(S.diploma?'🎓':'—')+'</b></div></div>'
+   +'<div class="row">Sons<button class="sw '+(S.sound?'on':'')+'" data-act="sound" aria-label="Sons"></button></div>'
+   +'<button class="btn danger" data-act="reset" style="margin-top:8px">Réinitialiser ma progression</button>'
+   +'<div class="note">Pour modifier les leçons, les couleurs ou les récompenses, ouvre le fichier et cherche CONFIG et PARTS.</div>';
+}
+
+/* ---------- Moteur de leçon ---------- */
+function startSession(cfg){
+  ses=Object.assign({i:0,mistakes:0,stepCoins:0,placed:[],pool:[],sel:null,locked:false,stepMiss:false,lives:null},cfg);
+  $('#lesson').classList.add('open'); renderHearts(); renderStep();
+}
+function renderHearts(){
+  const h=$('#hearts');
+  if(!ses||ses.kind!=='part'){h.innerHTML='';return;}
+  let s='';for(let i=0;i<CONFIG.partBoss.lives;i++) s+=(i<ses.lives?'❤️':'🖤');
+  h.innerHTML=s;
+}
+function startLesson(i){
+  const l=LESSONS[i];
+  startSession({kind:'lesson',lessonId:l.id,title:l.title,steps:l.steps});
+}
+/* 10 questions : moitié de la partie en cours, moitié de tout ce qui précède */
+function bossSteps(pi){
+  const cur=[],old=[],n=CONFIG.partBoss.steps;
+  PARTS.forEach((p,k)=>{ if(k>pi) return; p.lessons.forEach(l=>l.steps.forEach(s=>{ if(s.type!=='info') (k===pi?cur:old).push(s); })); });
+  const nc=old.length?Math.min(cur.length,Math.ceil(n/2)):Math.min(cur.length,n);
+  const c=shuffle(cur), o=shuffle(old);
+  let picks=c.slice(0,nc).concat(o.slice(0,n-nc));
+  if(picks.length<n) picks=picks.concat(c.slice(nc,nc+(n-picks.length)));
+  return shuffle(picks);
+}
+function startBoss(pi){
+  const p=PARTS[pi];
+  startSession({kind:'part',partIdx:pi,partId:p.id,title:'Boss',steps:bossSteps(pi),lives:CONFIG.partBoss.lives});
+}
+function startChallenge(kind){
+  const cfg=CONFIG[kind], pool=[];
+  LESSONS.forEach(l=>{if(S.done[l.id]) l.steps.forEach(s=>{if(s.type!=='info') pool.push(s);});});
+  if(!pool.length){toast('Termine d\'abord une leçon 😉');return;}
+  if(kind==='marathon' && S.keys<cfg.keyCost){toast('Il te faut 🔑 '+cfg.keyCost+' : fais une leçon sans faute ou vaincs un boss.');return;}
+  startSession({kind,title:kind==='marathon'?'Défi marathon':'Défi rapide',steps:shuffle(pool).slice(0,cfg.steps),coins:cfg.coins,keyCost:kind==='marathon'?cfg.keyCost:0});
+}
+function renderStep(){
+  const st=ses.steps[ses.i], body=$('#lbody'), foot=$('#lfoot');
+  ses.placed=[];ses.sel=null;ses.locked=false;ses.stepMiss=false;
+  $('#lbar').style.width=(ses.i/ses.steps.length*100)+'%';
+  body.style.animation='none';void body.offsetWidth;body.style.animation='';
+  if(st.type==='info'){
+    body.innerHTML='<div class="info"><div class="bulb">💡</div><h2>'+fmt(st.title)+'</h2><p>'+fmt(st.text)+'</p>'+(st.code?'<pre class="codeblock">'+hl(st.code)+'</pre>':'')+(st.demo?'<div class="arrow">Ce que voit le visiteur ↓</div>'+browser('dv'):'')+'</div>';
+    if(st.demo) $('#dv').srcdoc=DOC(st.code);
+    foot.innerHTML='<div class="fbtn"><button class="btn primary" data-act="next">Continuer</button></div>';
+  } else if(st.type==='quiz'){
+    const order=shuffle(st.options.map((o,k)=>k));
+    body.innerHTML='<div class="prompt">'+fmt(st.q)+'</div><div class="opts">'+order.map((k,pos)=>{const o=st.options[k];return '<button class="opt" data-act="opt" data-k="'+k+'"><b>'+'ABCD'[pos]+'</b>'+(isTag(o)?'<span>'+hl(o)+'</span>':fmt(o))+'</button>';}).join('')+'</div>';
+    foot.innerHTML='<div class="fbtn"><button class="btn primary" id="check" data-act="check" disabled>Vérifier</button></div>';
+  } else {
+    ses.pool=shuffle(st.pool);
+    body.innerHTML='<div class="prompt">'+fmt(st.prompt)+'</div><div class="editor" id="ed" data-tab="code"><div class="etabs"><button class="etab on" data-act="etab" data-t="code">Code</button><button class="etab" data-act="etab" data-t="browser">Navigateur</button></div><div class="epane pane-code"><div class="code" id="code"></div></div><div class="epane pane-browser">'+browser('pv')+'</div></div><div class="pool" id="pool"></div>';
+    foot.innerHTML='<div class="fbtn"><button class="btn primary" id="check" data-act="check" disabled>Vérifier</button></div>';
+    updateBlocks();
+  }
+  body.scrollTop=0;
+}
+/* où couper les lignes dans l'éditeur (affichage seulement) */
+const INLINE=new Set(['a','strong','em','b','i','u','mark','small','code','sub','sup','q','cite','abbr','span','td','th','kbd','time','del','ins','s','br']);
+const OPENBR=new Set(['ul','ol','dl','html','head','body','table','thead','tbody','tfoot','tr','form','div','section','header','nav','main','footer','article','aside','select','fieldset','figure','details','video','audio','picture','meta','link','img','input','hr','source']);
+function breakAfter(t,pend){
+  let m;
+  if(/^<\!--/.test(t)||/^<!doctype/i.test(t)) return true;
+  if((m=t.match(/^<\/([a-zA-Z0-9]+)\s*>$/))) return !INLINE.has(m[1].toLowerCase());
+  if((m=t.match(/^<([a-zA-Z0-9]+)\b[^>]*>$/))) return OPENBR.has(m[1].toLowerCase());
+  if((t==='>'||t==='/>') && pend) return OPENBR.has(pend);
+  return false;
+}
+function updateBlocks(){
+  const toks=ses.placed.map(k=>ses.pool[k]);
+  const lines=[[]]; let pend=null;
+  toks.forEach((t,idx)=>{
+    lines[lines.length-1].push({t,idx});
+    const m=t.match(/^<([a-zA-Z0-9]+)$/); if(m) pend=m[1].toLowerCase();
+    if(breakAfter(t,pend)) lines.push([]);
+    if(t==='>'||t==='/>'||isTag(t)) pend=null;
+  });
+  while(lines.length>1 && !lines[lines.length-1].length) lines.pop();
+  let html;
+  if(!toks.length) html='<div class="ln"><i>1</i><span><span class="ph">Touche les blocs ci-dessous</span><span class="caret"></span></span></div>';
+  else html=lines.map((ln,n)=>'<div class="ln"><i>'+(n+1)+'</i><span>'+ln.map(o=>'<span class="tok" data-act="untok" data-k="'+o.idx+'">'+tokHtml(o.t)+'</span>').join('')+(n===lines.length-1?'<span class="caret"></span>':'')+'</span></div>').join('');
+  $('#code').innerHTML=html;
+  $('#pool').innerHTML=ses.pool.map((t,k)=>'<button class="chip '+(ses.placed.includes(k)?'used':'')+'" data-act="chip" data-k="'+k+'">'+tokHtml(t)+'</button>').join('');
+  $('#pv').srcdoc=DOC(toks.length?toks.join(''):'<p style="color:#9a9ab8">Ton résultat apparaîtra ici.</p>');
+  const b=$('#check'); if(b) b.disabled=!toks.length;
+}
+function check(){
+  if(ses.locked) return;
+  const st=ses.steps[ses.i]; let ok;
+  if(st.type==='quiz') ok=ses.sel===st.answer;
+  else ok=JSON.stringify(ses.placed.map(k=>ses.pool[k]))===JSON.stringify(st.answer);
+  ses.locked=true;
+  const foot=$('#lfoot');
+  if(ok){
+    if(!ses.stepMiss){ses.stepCoins+=CONFIG.coinsPerStep;floatText('+'+CONFIG.coinsPerStep+' '+ICON.coinS);}
+    sfx.ok();vib(20);
+    const msg=['Bien joué !','Parfait !','Exactement !','Propre !'][Math.random()*4|0];
+    foot.innerHTML='<div class="fb good"><div class="t">✓ '+msg+'</div><div class="s">'+(st.explain?fmt(st.explain):'Tu avances bien.')+'</div><button class="btn good" data-act="next">Continuer</button></div>';
+    if(st.type==='quiz'){const o=document.querySelector('.opt[data-k="'+st.answer+'"]');o&&o.classList.add('ok');}
+    else {$('#ed').dataset.tab='browser';document.querySelectorAll('.etab').forEach(e=>e.classList.toggle('on',e.dataset.t==='browser'));}
+  } else {
+    ses.stepMiss=true;ses.mistakes++;
+    if(ses.kind==='part'){ses.lives--;renderHearts();if(ses.lives<=0){bossFail();return;}}
+    sfx.no();vib([40,40,40]);
+    foot.innerHTML='<div class="fb bad"><div class="t">Pas tout à fait'+(ses.kind==='part'?' · −1 ❤️':'')+'</div><div class="s">'+fmt(st.hint||'Regarde bien et réessaie.')+'</div><button class="btn bad" data-act="retry">Réessayer</button></div>';
+    if(st.type==='quiz'){const o=document.querySelector('.opt[data-k="'+ses.sel+'"]');o&&o.classList.add('ko');}
+  }
+}
+function retry(){
+  const st=ses.steps[ses.i];ses.locked=false;
+  if(st.type==='quiz'){ses.sel=null;document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel','ko'));}
+  $('#lfoot').innerHTML='<div class="fbtn"><button class="btn primary" id="check" data-act="check" '+((st.type==='quiz')?'disabled':(ses.placed.length?'':'disabled'))+'>Vérifier</button></div>';
+}
+function next(){ses.i++;if(ses.i>=ses.steps.length) finish(); else renderStep();}
+function bossFail(){
+  sfx.no();vib([60,40,60]);
+  $('#lbody').innerHTML='<div class="fin"><div class="big">💀</div><h2>Boss non vaincu</h2><p>Tu as perdu tes '+CONFIG.partBoss.lives+' vies. Aucune pénalité : revois les leçons si besoin et retente.</p></div>';
+  $('#lfoot').innerHTML='<div class="fbtn" style="display:grid;gap:12px"><button class="btn primary" data-act="retryBoss">Retenter le boss</button><button class="btn" data-act="done">Retour au parcours</button></div>';
+}
+function finish(){
+  const kind=ses.kind, perfect=ses.mistakes===0;
+  let coins=0,keys=0,title='Bravo !',msg='Défi terminé !',first=false;
+  if(kind==='lesson'){
+    first=!S.done[ses.lessonId]; title='Leçon terminée !';
+    if(first){coins=ses.stepCoins+CONFIG.coinsPerLesson;if(perfect)keys=CONFIG.keysForPerfect;S.done[ses.lessonId]=true;}
+    msg=!first?'Révision terminée. Pas de pièces cette fois, mais ta série continue.':perfect?'Sans faute ! 🔑 +'+CONFIG.keysForPerfect+' clé gagnée.':'Rejoue la leçon sans faute pour décrocher une clé.';
+    const pi=PARTS.findIndex(p=>p.lessons.some(l=>l.id===ses.lessonId));
+    if(first && PARTS[pi].lessons.every(l=>S.done[l.id]) && !S.boss[PARTS[pi].id]) msg+=' Le boss de la partie '+(pi+1)+' t\'attend 👾';
+  } else if(kind==='part'){
+    const p=PARTS[ses.partIdx], c=CONFIG.partBoss; first=!S.boss[p.id]; title='Boss vaincu ! 👾';
+    if(first){coins=c.coins+(perfect?c.perfectBonus:0);keys=c.keys;S.boss[p.id]=true;}
+    if(!first) msg='Boss déjà vaincu : pas de récompense cette fois.';
+    else if(ses.partIdx===PARTS.length-1) msg='Dernier boss vaincu ! Ton diplôme t\'attend sur le parcours 🎓';
+    else msg='La partie '+(ses.partIdx+2)+' est débloquée.'+(perfect?' Sans faute : bonus +'+c.perfectBonus+' !':'');
+  } else {coins=ses.coins;keys=-ses.keyCost;}
+  S.coins+=coins;S.keys=Math.max(0,S.keys+keys);
+  const streak=touchStreak();save();renderStats();
+  $('#lbar').style.width='100%';
+  $('#lbody').innerHTML='<div class="fin"><div class="big">'+(perfect?'🏆':'🎉')+'</div><h2>'+title+'</h2><div class="grid"><div class="c"><span>Pièces</span><b>+'+coins+'</b></div><div class="c"><span>Erreurs</span><b>'+ses.mistakes+'</b></div><div class="c"><span>Série</span><b>'+streak+'</b></div></div><p>'+msg+'</p></div>';
+  $('#lfoot').innerHTML='<div class="fbtn"><button class="btn primary" data-act="done">Continuer</button></div>';
+  sfx.win();vib([30,30,60]);confetti();
+}
+function closeLesson(){$('#lesson').classList.remove('open');ses=null;renderHearts();go(tab||'learn');}
+
+
+/* ---------- Vocabulaire ---------- */
+function viewVocab(){
+  const n=LESSONS.filter(l=>S.done[l.id]).reduce((a,l)=>a+(VOCAB[l.id]||[]).length,0);
+  return '<div class="h2">Vocabulaire</div><p class="sub">'+(n?n+' mots et notions vus jusqu\'ici, leçon par leçon, avec l\'ordre à respecter.':'Termine ta première leçon : chaque nouveau mot apparaîtra ici.')+'</p>'
+   +(n?'<input id="vq" class="search" type="search" placeholder="Chercher un mot (href, ul, alt…)" autocomplete="off" aria-label="Chercher un mot">':'')
+   +'<div id="vlist"></div>';
+}
+function vcard(e){
+  return '<div class="vcard"><div class="vt">'+(e.t.indexOf('<')>=0?hl(e.t):esc(e.t))+'</div><div class="vm">'+fmt(e.m)+'</div>'
+   +(e.c?'<pre class="vc">'+hl(e.c)+'</pre>':'')+(e.r?'<div class="vr">📐 '+fmt(e.r)+'</div>':'')+'</div>';
+}
+function renderVocab(q){
+  const box=$('#vlist'); if(!box) return;
+  q=(q||'').trim().toLowerCase();
+  let latest=-1; PARTS.forEach((p,pi)=>{if(p.lessons.some(l=>S.done[l.id])) latest=pi;});
+  let html='',shown=0;
+  PARTS.forEach((p,pi)=>{
+    let inner='';
+    p.lessons.forEach(l=>{
+      if(!S.done[l.id]) return;
+      const items=(VOCAB[l.id]||[]).filter(e=>!q||(e.t+' '+e.m+' '+(e.c||'')).toLowerCase().includes(q));
+      if(!items.length) return;
+      shown+=items.length;
+      inner+='<div class="vlesson">'+esc(l.title)+'</div>'+items.map(vcard).join('');
+    });
+    if(inner) html+='<details class="vpart"'+((q||pi===latest)?' open':'')+'><summary><span>PARTIE '+(pi+1)+'</span>'+esc(p.title)+'</summary>'+inner+'</details>';
+  });
+  const left=LESSONS.filter(l=>!S.done[l.id]).length;
+  if(q&&!shown) html='<p class="note">Aucun mot trouvé.</p>';
+  else if(!q&&left) html+='<p class="note">🔒 '+left+' leçons restantes à découvrir.</p>';
+  box.innerHTML=html;
+}
+
+/* ---------- Création (éditeur libre + aperçu + sauvegardes) ---------- */
+const STARTER=`<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Ma page</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    h1 { color: #6d4fd6; }
+  </style>
+</head>
+<body>
+  <h1>Ma première création</h1>
+  <p>Modifie ce code pour changer la page !</p>
+  <button>Clique-moi</button>
+</body>
+</html>`;
+/* boutons rapides : ¤ = endroit où le curseur se place */
+const SNIPS=[['<','<'],['>','>'],['/','/'],['"','"'],['=','='],
+ ['<h1>','<h1>¤</h1>'],['<p>','<p>¤</p>'],['<a>','<a href="¤"></a>'],['<img>','<img src="¤" alt="">'],
+ ['<ul>','<ul>\n  <li>¤</li>\n</ul>'],['<button>','<button>¤</button>'],['<div>','<div>\n  ¤\n</div>'],['<br>','<br>'],
+ ['<table>','<table>\n  <tr>\n    <td>¤</td>\n  </tr>\n</table>'],['<form>','<form>\n  <label for="x">¤</label>\n  <input id="x">\n</form>'],
+ ['<style>','<style>\n  ¤\n</style>'],['<\!-- -->','<\!-- ¤ -->']];
+let crTab='code', crList=false, crT;
+function draft(){ if(!S.draft) S.draft={id:null,name:'',code:STARTER}; return S.draft; }
+function crDoc(code){return /^\s*<!doctype/i.test(code)?code:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+code;}
+function updatePreview(){const f=$('#cr-frame'); if(f) f.srcdoc=crDoc(draft().code);}
+function scheduleSave(){clearTimeout(crT);crT=setTimeout(save,400);}
+function isDirty(){
+  const d=draft();
+  if(d.id){const c=S.creations.find(x=>x.id===d.id);return !c||c.code!==d.code||c.name!==d.name;}
+  return d.code!==STARTER||!!d.name;
+}
+function viewCreate(){
+  if(crList) return viewCreations();
+  const d=draft();
+  return '<div class="h2">Création</div><p class="sub">Écris ton code, regarde la page qu\'il crée, sauvegarde-la.</p>'
+   +'<input id="cr-name" class="nameinp wide" maxlength="40" placeholder="Nom de ta création" value="'+esc(d.name)+'" aria-label="Nom de la création">'
+   +'<div class="crbar"><button class="btn primary sm" data-act="crsave">💾 Sauvegarder</button><button class="btn sm" data-act="crnew">＋ Nouvelle</button><button class="btn sm" data-act="crlist">📂 Créations ('+S.creations.length+')</button></div>'
+   +'<div class="seg2"><button class="'+(crTab==='code'?'on':'')+'" data-act="crview" data-v="code">Code</button><button class="'+(crTab==='preview'?'on':'')+'" data-act="crview" data-v="preview">Aperçu</button></div>'
+   +'<div id="crcode"'+(crTab==='code'?'':' hidden')+'><div class="snips">'+SNIPS.map((s,i)=>'<button class="snip" data-act="crsnip" data-i="'+i+'">'+esc(s[0])+'</button>').join('')+'</div>'
+   +'<textarea id="cr-code" class="crta" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Ton code HTML">'+esc(d.code)+'</textarea></div>'
+   +'<div id="crprev"'+(crTab==='preview'?'':' hidden')+'><div class="browser crbrowser"><div class="bbar"><i></i><i></i><i></i><span>'+esc(d.name||'ma-creation')+'.html</span></div><iframe id="cr-frame" sandbox="allow-scripts allow-forms allow-popups allow-modals" title="Aperçu"></iframe></div></div>'
+   +'<div class="crbar" style="margin-top:14px"><button class="btn sm" data-act="crexport">⬇ Exporter en .html</button></div>';
+}
+function viewCreations(){
+  const Ls=S.creations;
+  return '<div class="h2">Mes créations</div><p class="sub">'+(Ls.length?Ls.length+' sauvegardée'+(Ls.length>1?'s':'')+'. Touche « Ouvrir » pour la reprendre.':'Rien pour l\'instant. Sauvegarde ta première création !')+'</p>'
+   +Ls.map(c=>'<div class="crcard"><div class="crinfo"><b>'+esc(c.name)+'</b><span>'+new Date(c.t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' · '+c.code.length+' caractères</span></div><button class="btn sm primary" data-act="cropen" data-id="'+c.id+'">Ouvrir</button><button class="btn sm danger" data-act="crdel" data-id="'+c.id+'" aria-label="Supprimer">🗑</button></div>').join('')
+   +'<button class="btn" data-act="crback" style="margin-top:8px">← Retour à l\'éditeur</button>';
+}
+function insertSnip(i){
+  const ta=$('#cr-code'); if(!ta) return;
+  const s=SNIPS[i][1], caret=s.indexOf('¤'), text=s.replace('¤','');
+  const a=ta.selectionStart==null?ta.value.length:ta.selectionStart, b=ta.selectionEnd==null?a:ta.selectionEnd;
+  ta.value=ta.value.slice(0,a)+text+ta.value.slice(b);
+  const pos=a+(caret<0?text.length:caret); ta.setSelectionRange(pos,pos);
+  draft().code=ta.value; scheduleSave(); sfx.tap();
+}
+function saveCreation(){
+  const d=draft(), name=(d.name||'').trim()||('Création '+(S.creations.length+1)), now=Date.now();
+  d.name=name;
+  const c=d.id&&S.creations.find(x=>x.id===d.id);
+  if(c){c.name=name;c.code=d.code;c.t=now;}
+  else {d.id='c'+now.toString(36);S.creations.unshift({id:d.id,name,code:d.code,t:now});}
+  save(); sfx.ok(); toast('💾 « '+name+' » sauvegardée'); render();
+}
+function newDraft(){S.draft={id:null,name:'',code:STARTER};crTab='code';crList=false;save();render();}
+function openCreation(id){
+  const c=S.creations.find(x=>x.id===id); if(!c) return;
+  S.draft={id:c.id,name:c.name,code:c.code};crTab='code';crList=false;save();render();
+}
+function exportCreation(){
+  const d=draft(), blob=new Blob([crDoc(d.code)],{type:'text/html'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=((d.name||'ma-creation').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'ma-creation')+'.html';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ---------- Événements ---------- */
+const H={
+  tab:t=>go(t.dataset.tab),
+  node:t=>{
+    const n=+t.dataset.n, it=nodeList()[n];
+    if(it.status==='locked'){
+      t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake');sfx.no();
+      toast(it.type==='diploma'?'🔒 Vaincs les '+PARTS.length+' boss pour obtenir ton diplôme.':it.type==='boss'?'🔒 Termine toutes les leçons de la partie pour affronter le boss.':'🔒 Termine l\'étape précédente.');
+      return;
+    }
+    if(it.type==='diploma'){ if(it.status==='current') claimDiploma(); else say('Diplôme obtenu 🎓','Bravo, tu as terminé tout le cursus HTML !'); return; }
+    sfx.tap();openSheet(n);
+  },
+  sclose:()=>$('#sheet').classList.remove('open'),
+  startLesson:t=>{$('#sheet').classList.remove('open');startLesson(+t.dataset.i);},
+  startBoss:t=>{$('#sheet').classList.remove('open');startBoss(+t.dataset.pi);},
+  retryBoss:()=>startBoss(ses.partIdx),
+  challenge:t=>startChallenge(t.dataset.k),
+  mclose:()=>$('#modal').classList.remove('open'),
+  quit:()=>ask('Quitter ?','Tu perdras ta progression sur cette leçon.','Quitter',()=>closeLesson()),
+  next:()=>next(), check:()=>check(), retry:()=>retry(), done:()=>closeLesson(),
+  opt:t=>{if(ses.locked)return;sfx.tap();ses.sel=+t.dataset.k;document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',+o.dataset.k===ses.sel));$('#check').disabled=false;},
+  chip:t=>{if(ses.locked)return;sfx.tap();ses.placed.push(+t.dataset.k);updateBlocks();},
+  untok:t=>{if(ses.locked)return;const k=+t.dataset.k;ses.placed.splice(k,1);updateBlocks();},
+  etab:t=>{$('#ed').dataset.tab=t.dataset.t;document.querySelectorAll('.etab').forEach(e=>e.classList.toggle('on',e===t));},
+  sound:()=>{S.sound=!S.sound;save();render();},
+  reset:()=>ask('Tout réinitialiser ?','Pièces, clés, série, leçons et boss seront remis à zéro. Tes créations sont conservées.','Réinitialiser',()=>{S=Object.assign(newState(),{creations:S.creations,draft:S.draft});save();renderHeader();go('learn');}),
+  crview:t=>{crTab=t.dataset.v;$('#crcode').hidden=crTab!=='code';$('#crprev').hidden=crTab!=='preview';document.querySelectorAll('.seg2 button').forEach(b=>b.classList.toggle('on',b===t));if(crTab==='preview')updatePreview();},
+  crsnip:t=>insertSnip(+t.dataset.i),
+  crsave:()=>saveCreation(),
+  crnew:()=>{if(isDirty()) ask('Nouvelle création ?','Les modifications non sauvegardées seront perdues.','Continuer',newDraft); else newDraft();},
+  crlist:()=>{crList=true;render();},
+  crback:()=>{crList=false;render();},
+  cropen:t=>{const id=t.dataset.id; if(isDirty()) ask('Ouvrir cette création ?','Les modifications non sauvegardées de l\'éditeur seront perdues.','Ouvrir',()=>openCreation(id)); else openCreation(id);},
+  crdel:t=>{const id=t.dataset.id;ask('Supprimer ?','Cette création sera supprimée définitivement.','Supprimer',()=>{S.creations=S.creations.filter(x=>x.id!==id);if(draft().id===id)draft().id=null;save();render();});},
+  crexport:()=>exportCreation()
+};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]'); if(!t) return;
+  const f=H[t.dataset.act]; if(f) f(t,e);
+});
+document.addEventListener('mousedown',e=>{if(e.target.closest('.snip')) e.preventDefault();});
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='vq'){renderVocab(e.target.value);return;}
+  if(id==='cr-code'){draft().code=e.target.value;scheduleSave();return;}
+  if(id==='cr-name'){draft().name=e.target.value;scheduleSave();return;}
+  if(e.target.id==='nm'){S.name=e.target.value.trim()||'Joueur';save();const a=$('.avatar');if(a)a.textContent=S.name.charAt(0).toUpperCase();}
+});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(tab==='learn')drawPath();},120);});
+
+
+renderHeader();
+go('learn');
+</script>
+</body>
+</html>
